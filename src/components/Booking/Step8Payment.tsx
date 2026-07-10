@@ -108,7 +108,7 @@ export default function Step8Payment() {
           <div className="flex justify-between items-center">
             <span className="text-text-muted text-sm">Payment Status</span>
             <span className="font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-md text-xs border border-green-200">
-              {confirmedAppointment.paymentStatus === 'Pending' ? 'Simulated Paid' : 'Paid'}
+              {confirmedAppointment.paymentStatus}
             </span>
           </div>
           <div className="flex justify-between items-center">

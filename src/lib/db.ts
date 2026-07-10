@@ -30,13 +30,15 @@ export interface Measurement {
   patientId: string;
   appointmentId?: string; // Links measurement to a specific consultation
   date: string;
-  height: number; // cm
+  height?: number; // cm
   weight: number; // kg
   bmi?: number;
   bodyFat?: number; // %
   waist?: number; // cm
   hip?: number; // cm
   neck?: number; // cm
+  muscleMass?: number; // kg
+  consultationDate?: string; // YYYY-MM-DD
 }
 
 export interface LabReport {
@@ -78,6 +80,7 @@ export interface Patient {
   age: number;
   gender: string;
   city?: string;
+  country?: string;
   occupation?: string;
   
   // Body Measurements

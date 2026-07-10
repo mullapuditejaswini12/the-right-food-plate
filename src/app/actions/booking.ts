@@ -491,7 +491,7 @@ export async function submitIntakeFormAction(payload: Partial<Patient> & { patie
       // Just update demographic & lifestyle details
       await PatientService.updatePatient(patientId, patientData);
     } else {
-      patientId = await PatientService.upsertPatient(patientData);
+      patientId = await PatientService.upsertPatient(patientData as Omit<Patient, "id" | "createdAt">);
     }
     
     // Add new Measurement record

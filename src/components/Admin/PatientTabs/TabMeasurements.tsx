@@ -29,8 +29,9 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
     if (isFutureConsultation) return;
     
     setIsSubmitting(true);
-    const measurement: Omit<Measurement, 'id'> = {
-      date,
+    const newMeasurement: Omit<Measurement, "id"> = {
+      patientId: patient.id,
+      date: date,
       weight: parseFloat(weight),
       bmi: bmi ? parseFloat(bmi) : undefined,
       waist: waist ? parseFloat(waist) : undefined,
@@ -41,7 +42,7 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
       consultationDate: selectedAppt?.date || undefined,
     };
 
-    await addMeasurementAction(patient.id, measurement, selectedAppointmentId || undefined);
+    await addMeasurementAction(patient.id, newMeasurement, selectedAppointmentId || undefined);
     setIsAdding(false);
     setIsSubmitting(false);
     if (onUpdate) onUpdate();

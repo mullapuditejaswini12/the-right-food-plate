@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { submitIntakeFormAction } from "@/app/actions/booking";
-import { PatientSource, PatientStatus } from "@/lib/db";
+import { PatientSource, PatientStatus, Patient } from "@/lib/db";
 
 const medicalConditionOptions = [
   "Diabetes", "PCOS", "Pregnancy", "Thyroid", "Hypertension", 
@@ -22,7 +22,7 @@ interface IntakeFormProps {
   defaultSource?: PatientSource;
   onSuccess?: () => void;
   isAdmin?: boolean;
-  prefillData?: Partial<Patient> & { appointmentId?: string, patientId?: string };
+  prefillData?: Omit<Partial<Patient>, 'age'> & { age?: string | number, appointmentId?: string, patientId?: string };
 }
 
 export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess, isAdmin = false, prefillData }: IntakeFormProps) {
@@ -140,7 +140,7 @@ export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess
     }
     
     // Strict Validation
-    const ageNum = parseInt(formData.age);
+    const ageNum = parseInt(formData.age.toString());
     if (isNaN(ageNum) || ageNum < 0 || ageNum > 120) {
       setError("Age must be between 0 and 120.");
       return;
@@ -185,7 +185,7 @@ export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess
       age: ageNum,
       heightCm: hCm,
       weightKg: weightNum,
-      bmi: parseFloat(formData.bmi) || undefined,
+      bmi: parseFloat(formData.bmi.toString()) || undefined,
       medicalCondition: formData.medicalConditions.join(", "),
       notes: "",
       leadSource: defaultSource,
