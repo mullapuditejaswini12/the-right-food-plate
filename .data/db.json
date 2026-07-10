@@ -1,0 +1,283 @@
+{
+  "patients": [
+    {
+      "id": "PAT-MIY8ZMJ",
+      "fullName": "Rahul Sharma",
+      "phone": "+919876543210",
+      "email": "rahul.sharma.qa@gmail.com",
+      "age": 25,
+      "gender": "Male",
+      "city": "Hyderabad",
+      "country": "India",
+      "createdAt": "2026-07-10T13:08:55.409Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-10T13:08:55.409Z",
+          "action": "Patient Record Created",
+          "author": "System"
+        }
+      ],
+      "occupation": "",
+      "heightUnit": "ft",
+      "height": "",
+      "heightFt": "5",
+      "heightIn": "6",
+      "weight": "76",
+      "bmi": 27,
+      "foodPreference": "",
+      "exerciseFrequency": "",
+      "sleepDuration": "",
+      "waterIntake": "",
+      "workingHours": "",
+      "medicalConditions": [],
+      "goals": [],
+      "allergies": "",
+      "currentMedications": "",
+      "additionalNotes": "",
+      "consent": true,
+      "patientId": "PAT-MIY8ZMJ",
+      "appointmentId": "APT-LGHRL5N",
+      "heightCm": 167.64000000000001,
+      "weightKg": 76,
+      "medicalCondition": "",
+      "notes": "",
+      "leadSource": "Website Intake",
+      "status": "Lead"
+    },
+    {
+      "id": "PAT-FWW0WJC",
+      "fullName": "Shabarriesh",
+      "phone": "+917207043894",
+      "email": "lulubaby@gmail.com",
+      "age": 22,
+      "gender": "Male",
+      "city": "Hyderabad",
+      "country": "India",
+      "createdAt": "2026-07-10T14:17:10.580Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-10T14:17:10.580Z",
+          "action": "Patient Record Created",
+          "author": "System"
+        }
+      ],
+      "occupation": "software engineer",
+      "heightUnit": "cm",
+      "height": "170",
+      "heightFt": "",
+      "heightIn": "",
+      "weight": "70",
+      "bmi": 24.2,
+      "foodPreference": "Vegetarian",
+      "exerciseFrequency": "1-2 times a week",
+      "sleepDuration": "7-9 hours",
+      "waterIntake": "3",
+      "workingHours": "",
+      "medicalConditions": [],
+      "goals": [],
+      "allergies": "",
+      "currentMedications": "",
+      "additionalNotes": "",
+      "consent": true,
+      "patientId": "PAT-FWW0WJC",
+      "appointmentId": "APT-MXYGO3F",
+      "heightCm": 170,
+      "weightKg": 70,
+      "medicalCondition": "",
+      "notes": "",
+      "leadSource": "Website Intake",
+      "status": "Lead"
+    }
+  ],
+  "appointments": [
+    {
+      "id": "APT-LGHRL5N",
+      "patientId": "PAT-MIY8ZMJ",
+      "date": "2026-07-13",
+      "startTime": "14:00",
+      "endTime": "14:30",
+      "status": "Booked",
+      "lockedUntil": "2026-07-10T13:23:55.410Z",
+      "reservationToken": "res_tkn-6UK1213",
+      "bookingReference": "TRFP-2026-860139",
+      "createdAt": "2026-07-10T13:08:55.410Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-10T13:08:55.410Z",
+          "action": "Slot locked for payment",
+          "author": "System"
+        },
+        {
+          "timestamp": "2026-07-10T13:09:35.027Z",
+          "action": "Payment verified. TXN: TXN-40CPCUN, Receipt: RCT-2026-6959",
+          "author": "System"
+        }
+      ],
+      "packageName": "Weekly Program",
+      "packagePrice": 699,
+      "consultationType": "Weekly Program",
+      "optionalAddons": [],
+      "paymentStatus": "Paid",
+      "invoiceStatus": "Pending",
+      "transactionId": "TXN-40CPCUN",
+      "receiptNumber": "RCT-2026-6959",
+      "invoiceNumber": "INV-CSD8W6J"
+    },
+    {
+      "id": "APT-MXYGO3F",
+      "patientId": "PAT-FWW0WJC",
+      "date": "2026-07-11",
+      "startTime": "11:00",
+      "endTime": "11:30",
+      "status": "Booked",
+      "lockedUntil": "2026-07-10T14:32:10.581Z",
+      "reservationToken": "res_tkn-VKEL26Q",
+      "bookingReference": "TRFP-2026-758646",
+      "createdAt": "2026-07-10T14:17:10.581Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-10T14:17:10.581Z",
+          "action": "Slot locked for payment",
+          "author": "System"
+        },
+        {
+          "timestamp": "2026-07-10T14:17:39.811Z",
+          "action": "Payment verified. TXN: TXN-BH9RQE9, Receipt: RCT-2026-5683",
+          "author": "System"
+        }
+      ],
+      "packageName": "Basic Consultation",
+      "packagePrice": 499,
+      "consultationType": "Basic Consultation",
+      "optionalAddons": [],
+      "paymentStatus": "Paid",
+      "invoiceStatus": "Pending",
+      "transactionId": "TXN-BH9RQE9",
+      "receiptNumber": "RCT-2026-5683",
+      "invoiceNumber": "INV-N3U1117"
+    }
+  ],
+  "overrides": [],
+  "settings": {
+    "consultationDuration": 30,
+    "lunchBreakEnabled": true,
+    "lunchStartTime": "12:00",
+    "lunchEndTime": "14:00",
+    "workingDays": {
+      "0": {
+        "enabled": false,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      },
+      "1": {
+        "enabled": true,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      },
+      "2": {
+        "enabled": true,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      },
+      "3": {
+        "enabled": true,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      },
+      "4": {
+        "enabled": true,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      },
+      "5": {
+        "enabled": true,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      },
+      "6": {
+        "enabled": true,
+        "startTime": "09:00",
+        "endTime": "17:00"
+      }
+    }
+  },
+  "invoices": [
+    {
+      "id": "INV-1OH8KIP",
+      "patientId": "PAT-07XTBLS",
+      "appointmentId": "APT-8E1HR9W",
+      "status": "Paid",
+      "basePrice": 699,
+      "clinicalComplexityCharge": 0,
+      "additionalServicesCharge": 0,
+      "consultationCredit": 0,
+      "finalTotal": 699,
+      "createdAt": "2026-07-08T10:13:54.804Z",
+      "updatedAt": "2026-07-08T10:13:54.804Z"
+    },
+    {
+      "id": "INV-CSD8W6J",
+      "patientId": "PAT-MIY8ZMJ",
+      "appointmentId": "APT-LGHRL5N",
+      "status": "Paid",
+      "basePrice": 699,
+      "clinicalComplexityCharge": 0,
+      "additionalServicesCharge": 0,
+      "consultationCredit": 0,
+      "finalTotal": 699,
+      "createdAt": "2026-07-10T13:09:35.027Z",
+      "updatedAt": "2026-07-10T13:09:35.027Z"
+    },
+    {
+      "id": "INV-N3U1117",
+      "patientId": "PAT-FWW0WJC",
+      "appointmentId": "APT-MXYGO3F",
+      "status": "Paid",
+      "basePrice": 499,
+      "clinicalComplexityCharge": 0,
+      "additionalServicesCharge": 0,
+      "consultationCredit": 0,
+      "finalTotal": 499,
+      "createdAt": "2026-07-10T14:17:39.811Z",
+      "updatedAt": "2026-07-10T14:17:39.811Z"
+    }
+  ],
+  "measurements": [
+    {
+      "patientId": "PAT-MIY8ZMJ",
+      "appointmentId": "APT-LGHRL5N",
+      "height": 167.64000000000001,
+      "weight": 76,
+      "bmi": 27,
+      "id": "MSR-4CDAM3Z",
+      "date": "2026-07-10T13:43:06.667Z"
+    },
+    {
+      "patientId": "PAT-FWW0WJC",
+      "appointmentId": "APT-MXYGO3F",
+      "height": 170,
+      "weight": 70,
+      "bmi": 24.2,
+      "id": "MSR-8RIRT0S",
+      "date": "2026-07-10T14:18:59.197Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "AUDIT-Y3GH1AJ",
+      "timestamp": "2026-07-10T13:43:06.668Z",
+      "action": "Measurement Recorded",
+      "entityType": "Patient",
+      "entityId": "PAT-MIY8ZMJ",
+      "author": "System"
+    },
+    {
+      "id": "AUDIT-7HGZTNV",
+      "timestamp": "2026-07-10T14:18:59.197Z",
+      "action": "Measurement Recorded",
+      "entityType": "Patient",
+      "entityId": "PAT-FWW0WJC",
+      "author": "System"
+    }
+  ]
+}

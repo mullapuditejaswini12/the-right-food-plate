@@ -1,0 +1,166 @@
+/**
+ * Centralized Configuration Module
+ * 
+ * This module ensures all environment variables are loaded and strongly typed.
+ * It provides sensible fallbacks for local development, preventing runtime crashes
+ * due to missing configuration, while allowing strict enforcement in production.
+ */
+
+export const config = {
+  env: process.env.NODE_ENV || 'development',
+  isProduction: process.env.NODE_ENV === 'production',
+
+  app: {
+    url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+    demoMode: process.env.NEXT_PUBLIC_DEMO_MODE !== 'false', // Default to true unless explicitly disabled
+  },
+
+  admin: {
+    // We expect a hashed password in production, fallback to a local hash of 'admin123'
+    passwordHash: process.env.ADMIN_PASSWORD_HASH || '$2a$10$XUfX4D4N1mK4Qc5fWqN9LOHa7gD8dF3Xg6HqW1hXfQ9pB5Xw2bF.G',
+  },
+
+  session: {
+    // Secret for signing cookies
+    secret: process.env.SESSION_SECRET || 'e7b4e548817b9b1e938cd48529d3eb74005ea27b9c9f6d6c91350a2bd71536ac',
+    // 1 week duration in seconds
+    maxAge: 60 * 60 * 24 * 7,
+  },
+
+  database: {
+    // Path for the local JSON repository
+    path: process.env.DATABASE_PATH || '.data/db.json',
+    // URL for the future PostgreSQL repository
+    url: process.env.DATABASE_URL || '',
+  },
+
+  // Future external API integrations
+  notifications: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    whatsappApiKey: process.env.WHATSAPP_API_KEY || '',
+  },
+  
+  payments: {
+    razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
+    razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
+  },
+
+  // Centralized Business Configuration
+  business: {
+    clinicName: 'The Right Food Plate',
+    websiteName: 'The Right Food Plate',
+    dietitianName: 'Dt. M. Tejaswini',
+    qualification: 'Clinical Dietitian',
+    consultationMode: 'Online Video Consultation',
+    businessEmail: process.env.CONTACT_EMAIL || 'care@therightfoodplate.in',
+    businessPhone: process.env.CONTACT_PHONE || '+91 99999 99999',
+    whatsappNumber: process.env.CONTACT_WHATSAPP || '+919999999999',
+    consultationHours: {
+      weekdays: 'Monday – Saturday',
+      weekdaysTime: '9:00 AM – 5:00 PM'
+    },
+    address: 'Across India', // future ready
+    googleMapsLink: '', // future ready
+    bookingUrl: '#book',
+    googleReviewUrl: '', // future ready
+
+    // Booking Engine Configuration
+    bookingBufferMinutes: 30, // Minimum lead time before a slot can be booked
+    slotReservationMinutes: 15, // Lock duration for pending payments
+    invoicePrefix: 'INV',
+    bookingPrefix: 'BKG',
+    receiptPrefix: 'RCP',
+
+    // Intelligent Pricing & Consultation Packages
+    packages: [
+      {
+        id: 'plan-basic-consultation',
+        name: 'Basic Consultation',
+        price: 499,
+        tagline: 'Perfect for first-time consultations.',
+        badge: '',
+        features: [
+          '30–45 Minute Online Video Consultation',
+          'Complete Health Assessment',
+          'Nutrition & Lifestyle Assessment',
+          'Goal Discussion',
+          'Personalized Nutrition Guidance',
+          'Doubt Clarification'
+        ],
+        freebie: 'FREE One Week Starter Meal Guide',
+        ctaLabel: 'Book Consultation'
+      },
+      {
+        id: 'plan-weekly-coaching',
+        name: 'Weekly Program',
+        price: 699,
+        priceSuffix: ' / Week',
+        tagline: 'Stay accountable every week.',
+        badge: '',
+        features: [
+          'Everything from Basic Consultation',
+          'Weekly Progress Tracking',
+          'Weekly Diet Adjustments',
+          'WhatsApp Guidance (Business Hours)',
+          'Weekly Review',
+          'Motivation & Accountability',
+          'Habit Coaching',
+          'Grocery Planning',
+          'Healthy Recipes'
+        ],
+        ctaLabel: 'Start Weekly Coaching'
+      },
+      {
+        id: 'plan-personalized-diet',
+        name: 'Personalized Diet Plan',
+        price: 799,
+        priceSuffix: '+',
+        tagline: 'Final recommendation and pricing determined after consultation.',
+        badge: 'Doctor Recommended',
+        features: [
+          'Customized Diet Plan',
+          'Meal Timings',
+          'Portion Guide',
+          'Indian Food Alternatives',
+          'Grocery Suggestions',
+          'Healthy Recipes',
+          'Food Swaps',
+          'Vegetarian / Non Vegetarian Customization',
+          'One Diet Plan Revision'
+        ],
+        freebie: 'Starting from ₹799',
+        ctaLabel: 'Book Consultation First'
+      },
+      {
+        id: 'plan-monthly-transformation',
+        name: 'Monthly Transformation Program',
+        price: 1999,
+        tagline: '',
+        badge: 'MOST POPULAR',
+        features: [
+          'Everything from Weekly Program',
+          'Four Weeks Personalized Coaching',
+          'Weekly Video Follow-up',
+          'Unlimited Diet Adjustments',
+          'Weight Tracking',
+          'Measurements Tracking',
+          'Meal Planning',
+          'Eating Out Guidance',
+          'Festival Diet Guidance',
+          'Travel Nutrition Guidance',
+          'Priority WhatsApp Support',
+          'Monthly Progress Report'
+        ],
+        ctaLabel: 'Start Your Transformation'
+      }
+    ],
+    addons: []
+  },
+
+  social: {
+    instagram: '#',
+    facebook: '#',
+    linkedin: '#',
+    youtube: '#'
+  }
+};
