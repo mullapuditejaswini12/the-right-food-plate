@@ -35,6 +35,9 @@ import { PackagesRepository } from '../repositories/PackagesRepository';
 import { PatientsRepository } from '../repositories/PatientsRepository';
 import { MeasurementsRepository } from '../repositories/MeasurementsRepository';
 import { TimelineRepository } from '../repositories/TimelineRepository';
+import { AppointmentsRepository } from '../repositories/AppointmentsRepository';
+import { PaymentsRepository } from '../repositories/PaymentsRepository';
+import { ScheduleOverridesRepository } from '../repositories/ScheduleOverridesRepository';
 
 export class DatabaseService {
   // ---------------------------------------------------------
@@ -44,16 +47,16 @@ export class DatabaseService {
   // DatabaseService will eventually delegate operations to them,
   // preventing the need to rewrite the domain services all at once.
   static patients: IPatientsRepository = new PatientsRepository();
-  static appointments?: IAppointmentsRepository;
+  static appointments: IAppointmentsRepository = new AppointmentsRepository();
   static packages: IPackagesRepository = new PackagesRepository();
-  static payments?: IPaymentsRepository;
+  static payments: IPaymentsRepository = new PaymentsRepository();
   static settings: ISettingsRepository = new SettingsRepository();
   static workingDays: IWorkingDaysRepository = new WorkingDaysRepository();
   static measurements: IMeasurementsRepository = new MeasurementsRepository();
   static timeline: ITimelineRepository = new TimelineRepository();
   static invoices?: IInvoicesRepository;
   static recommendations?: IRecommendationsRepository;
-  static scheduleOverrides?: IScheduleOverridesRepository;
+  static scheduleOverrides: IScheduleOverridesRepository = new ScheduleOverridesRepository();
   static auditLogs?: IAuditLogsRepository;
   static admins?: IAdminsRepository;
   static calendarEvents?: ICalendarEventsRepository;

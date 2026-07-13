@@ -17,7 +17,8 @@ import {
   EmailLog, 
   LabReport, 
   DietPlan, 
-  ConsultationNote 
+  ConsultationNote,
+  AppointmentStatus
 } from '@/lib/db';
 
 export interface IPatientsRepository {
@@ -31,12 +32,18 @@ export interface IPatientsRepository {
 }
 
 export interface IAppointmentsRepository {
-  findById(id: string): Promise<Appointment | null>;
-  findAll(): Promise<Appointment[]>;
-  findByPatientId(patientId: string): Promise<Appointment[]>;
   create(appointment: Appointment): Promise<Appointment>;
   update(id: string, appointment: Partial<Appointment>): Promise<Appointment>;
   delete(id: string): Promise<void>;
+  findById(id: string): Promise<Appointment | null>;
+  findByReservationToken(token: string): Promise<Appointment | null>;
+  findByBookingReference(ref: string): Promise<Appointment | null>;
+  findByPatientId(patientId: string): Promise<Appointment[]>;
+  listByDate(date: string): Promise<Appointment[]>;
+  listBetweenDates(startDate: string, endDate: string): Promise<Appointment[]>;
+  listAll(): Promise<Appointment[]>;
+  updateStatus(id: string, status: AppointmentStatus): Promise<Appointment>;
+  updatePaymentStatus(id: string, status: string): Promise<Appointment>;
 }
 
 // Additional interfaces follow the exact same pattern for now.
@@ -48,6 +55,11 @@ export interface IPackagesRepository {
 }
 
 export interface IPaymentsRepository {
+  create(payment: Payment): Promise<Payment>;
+  update(id: string, payment: Partial<Payment>): Promise<Payment>;
+  findByAppointmentId(appointmentId: string): Promise<Payment[]>;
+  findByTransactionId(transactionId: string): Promise<Payment | null>;
+  listByPatient(patientId: string): Promise<Payment[]>;
   findAll(): Promise<Payment[]>;
 }
 
@@ -62,9 +74,11 @@ export interface IWorkingDaysRepository {
 }
 
 export interface IScheduleOverridesRepository {
-  findAll(): Promise<ScheduleOverride[]>;
   create(override: ScheduleOverride): Promise<ScheduleOverride>;
   update(id: string, override: Partial<ScheduleOverride>): Promise<ScheduleOverride>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<ScheduleOverride | null>;
+  listAll(): Promise<ScheduleOverride[]>;
 }
 
 export interface IMeasurementsRepository {
