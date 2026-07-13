@@ -32,6 +32,9 @@ import {
 import { SettingsRepository } from '../repositories/SettingsRepository';
 import { WorkingDaysRepository } from '../repositories/WorkingDaysRepository';
 import { PackagesRepository } from '../repositories/PackagesRepository';
+import { PatientsRepository } from '../repositories/PatientsRepository';
+import { MeasurementsRepository } from '../repositories/MeasurementsRepository';
+import { TimelineRepository } from '../repositories/TimelineRepository';
 
 export class DatabaseService {
   // ---------------------------------------------------------
@@ -40,14 +43,14 @@ export class DatabaseService {
   // These repositories are being instantiated incrementally.
   // DatabaseService will eventually delegate operations to them,
   // preventing the need to rewrite the domain services all at once.
-  static patients?: IPatientsRepository;
+  static patients: IPatientsRepository = new PatientsRepository();
   static appointments?: IAppointmentsRepository;
   static packages: IPackagesRepository = new PackagesRepository();
   static payments?: IPaymentsRepository;
   static settings: ISettingsRepository = new SettingsRepository();
   static workingDays: IWorkingDaysRepository = new WorkingDaysRepository();
-  static measurements?: IMeasurementsRepository;
-  static timeline?: ITimelineRepository;
+  static measurements: IMeasurementsRepository = new MeasurementsRepository();
+  static timeline: ITimelineRepository = new TimelineRepository();
   static invoices?: IInvoicesRepository;
   static recommendations?: IRecommendationsRepository;
   static scheduleOverrides?: IScheduleOverridesRepository;

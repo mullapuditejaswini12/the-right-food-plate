@@ -22,6 +22,8 @@ import {
 
 export interface IPatientsRepository {
   findById(id: string): Promise<Patient | null>;
+  findByEmail(email: string): Promise<Patient | null>;
+  findByPhone(phone: string): Promise<Patient | null>;
   findAll(): Promise<Patient[]>;
   create(patient: Patient): Promise<Patient>;
   update(id: string, patient: Partial<Patient>): Promise<Patient>;
@@ -68,11 +70,13 @@ export interface IScheduleOverridesRepository {
 export interface IMeasurementsRepository {
   findByPatientId(patientId: string): Promise<Measurement[]>;
   create(measurement: Measurement): Promise<Measurement>;
+  update(id: string, measurement: Partial<Measurement>): Promise<Measurement>;
+  delete(id: string): Promise<void>;
 }
 
 export interface ITimelineRepository {
   findByPatientId(patientId: string): Promise<TimelineEvent[]>;
-  create(event: TimelineEvent): Promise<TimelineEvent>;
+  create(patientId: string, event: TimelineEvent): Promise<TimelineEvent>;
 }
 
 export interface IInvoicesRepository {
