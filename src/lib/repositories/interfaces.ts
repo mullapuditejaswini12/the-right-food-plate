@@ -94,44 +94,76 @@ export interface ITimelineRepository {
 }
 
 export interface IInvoicesRepository {
-  findByPatientId(patientId: string): Promise<Invoice[]>;
   create(invoice: Invoice): Promise<Invoice>;
+  update(id: string, invoice: Partial<Invoice>): Promise<Invoice>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<Invoice | null>;
+  findByPatient(patientId: string): Promise<Invoice[]>;
+  findByAppointment(appointmentId: string): Promise<Invoice | null>;
 }
 
 export interface IRecommendationsRepository {
-  findByPatientId(patientId: string): Promise<Recommendation[]>;
   create(recommendation: Recommendation): Promise<Recommendation>;
+  update(id: string, recommendation: Partial<Recommendation>): Promise<Recommendation>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<Recommendation | null>;
+  findByPatient(patientId: string): Promise<Recommendation[]>;
+  updateStatus(id: string, status: string): Promise<Recommendation>;
 }
 
 export interface IAuditLogsRepository {
-  findAll(): Promise<AuditLog[]>;
   create(log: AuditLog): Promise<AuditLog>;
+  list(): Promise<AuditLog[]>;
+  findByEntity(entityType: string, entityId: string): Promise<AuditLog[]>;
 }
 
 export interface IAdminsRepository {
+  create(admin: Admin): Promise<Admin>;
+  update(id: string, admin: Partial<Admin>): Promise<Admin>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<Admin | null>;
   findByUsername(username: string): Promise<Admin | null>;
+  findByEmail(email: string): Promise<Admin | null>;
 }
 
 export interface ICalendarEventsRepository {
-  findByAppointmentId(appointmentId: string): Promise<CalendarEvent | null>;
+  create(event: CalendarEvent): Promise<CalendarEvent>;
+  update(id: string, event: Partial<CalendarEvent>): Promise<CalendarEvent>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<CalendarEvent | null>;
+  findByAppointment(appointmentId: string): Promise<CalendarEvent | null>;
 }
 
 export interface IWhatsappLogsRepository {
-  findByAppointmentId(appointmentId: string): Promise<WhatsappLog[]>;
+  create(log: WhatsappLog): Promise<WhatsappLog>;
+  listByPatient(patientId: string): Promise<WhatsappLog[]>;
 }
 
 export interface IEmailLogsRepository {
-  findByAppointmentId(appointmentId: string): Promise<EmailLog[]>;
+  create(log: EmailLog): Promise<EmailLog>;
+  listByPatient(patientId: string): Promise<EmailLog[]>;
 }
 
 export interface ILabReportsRepository {
-  findByPatientId(patientId: string): Promise<LabReport[]>;
+  create(patientId: string, report: LabReport): Promise<LabReport>;
+  update(id: string, report: Partial<LabReport>): Promise<LabReport>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<LabReport | null>;
+  listByPatient(patientId: string): Promise<LabReport[]>;
 }
 
 export interface IDietPlansRepository {
-  findByPatientId(patientId: string): Promise<DietPlan[]>;
+  create(patientId: string, plan: DietPlan): Promise<DietPlan>;
+  update(id: string, plan: Partial<DietPlan>): Promise<DietPlan>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<DietPlan | null>;
+  listByPatient(patientId: string): Promise<DietPlan[]>;
 }
 
 export interface IConsultationNotesRepository {
-  findByPatientId(patientId: string): Promise<ConsultationNote[]>;
+  create(patientId: string, note: ConsultationNote): Promise<ConsultationNote>;
+  update(id: string, note: Partial<ConsultationNote>): Promise<ConsultationNote>;
+  delete(id: string): Promise<void>;
+  findById(id: string): Promise<ConsultationNote | null>;
+  listByPatient(patientId: string): Promise<ConsultationNote[]>;
 }

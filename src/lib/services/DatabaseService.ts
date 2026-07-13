@@ -38,6 +38,16 @@ import { TimelineRepository } from '../repositories/TimelineRepository';
 import { AppointmentsRepository } from '../repositories/AppointmentsRepository';
 import { PaymentsRepository } from '../repositories/PaymentsRepository';
 import { ScheduleOverridesRepository } from '../repositories/ScheduleOverridesRepository';
+import { AdminsRepository } from '../repositories/AdminsRepository';
+import { AuditLogsRepository } from '../repositories/AuditLogsRepository';
+import { CalendarRepository } from '../repositories/CalendarRepository';
+import { InvoicesRepository } from '../repositories/InvoicesRepository';
+import { RecommendationsRepository } from '../repositories/RecommendationsRepository';
+import { EmailLogsRepository } from '../repositories/EmailLogsRepository';
+import { WhatsappLogsRepository } from '../repositories/WhatsappLogsRepository';
+import { DietPlansRepository } from '../repositories/DietPlansRepository';
+import { LabReportsRepository } from '../repositories/LabReportsRepository';
+import { ConsultationNotesRepository } from '../repositories/ConsultationNotesRepository';
 
 export class DatabaseService {
   // ---------------------------------------------------------
@@ -54,17 +64,17 @@ export class DatabaseService {
   static workingDays: IWorkingDaysRepository = new WorkingDaysRepository();
   static measurements: IMeasurementsRepository = new MeasurementsRepository();
   static timeline: ITimelineRepository = new TimelineRepository();
-  static invoices?: IInvoicesRepository;
-  static recommendations?: IRecommendationsRepository;
+  static invoices: IInvoicesRepository = new InvoicesRepository();
+  static recommendations: IRecommendationsRepository = new RecommendationsRepository();
   static scheduleOverrides: IScheduleOverridesRepository = new ScheduleOverridesRepository();
-  static auditLogs?: IAuditLogsRepository;
-  static admins?: IAdminsRepository;
-  static calendarEvents?: ICalendarEventsRepository;
-  static whatsappLogs?: IWhatsappLogsRepository;
-  static emailLogs?: IEmailLogsRepository;
-  static labReports?: ILabReportsRepository;
-  static dietPlans?: IDietPlansRepository;
-  static consultationNotes?: IConsultationNotesRepository;
+  static auditLogs: IAuditLogsRepository = new AuditLogsRepository();
+  static admins: IAdminsRepository = new AdminsRepository();
+  static calendarEvents: ICalendarEventsRepository = new CalendarRepository();
+  static whatsappLogs: IWhatsappLogsRepository = new WhatsappLogsRepository();
+  static emailLogs: IEmailLogsRepository = new EmailLogsRepository();
+  static labReports: ILabReportsRepository = new LabReportsRepository();
+  static dietPlans: IDietPlansRepository = new DietPlansRepository();
+  static consultationNotes: IConsultationNotesRepository = new ConsultationNotesRepository();
 
   /**
    * Reads the entire schema (Legacy JSON Flow)
