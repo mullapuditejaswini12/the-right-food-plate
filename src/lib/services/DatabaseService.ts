@@ -29,19 +29,23 @@ import {
   IConsultationNotesRepository
 } from '../repositories/interfaces';
 
+import { SettingsRepository } from '../repositories/SettingsRepository';
+import { WorkingDaysRepository } from '../repositories/WorkingDaysRepository';
+import { PackagesRepository } from '../repositories/PackagesRepository';
+
 export class DatabaseService {
   // ---------------------------------------------------------
   // Phase 3.3 Compatibility Layer Architecture
   // ---------------------------------------------------------
-  // These repositories will be instantiated in upcoming checkpoints.
-  // Once injected, DatabaseService will delegate operations to them,
+  // These repositories are being instantiated incrementally.
+  // DatabaseService will eventually delegate operations to them,
   // preventing the need to rewrite the domain services all at once.
   static patients?: IPatientsRepository;
   static appointments?: IAppointmentsRepository;
-  static packages?: IPackagesRepository;
+  static packages: IPackagesRepository = new PackagesRepository();
   static payments?: IPaymentsRepository;
-  static settings?: ISettingsRepository;
-  static workingDays?: IWorkingDaysRepository;
+  static settings: ISettingsRepository = new SettingsRepository();
+  static workingDays: IWorkingDaysRepository = new WorkingDaysRepository();
   static measurements?: IMeasurementsRepository;
   static timeline?: ITimelineRepository;
   static invoices?: IInvoicesRepository;
