@@ -12,6 +12,7 @@
     "@hookform/resolvers": "^5.4.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
+    "@supabase/supabase-js": "^2.110.3",
     "bootstrap-icons": "^1.13.1",
     "framer-motion": "^12.42.2",
     "gsap": "^3.15.0",

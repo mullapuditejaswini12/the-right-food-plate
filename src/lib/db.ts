@@ -332,3 +332,94 @@ export function generateId(prefix: string) {
 
 // Legacy upsertPatient and deleteAppointment functions removed in Sprint 2.5.3.
 // Use PatientService.upsertPatient() and BookingService.deleteAppointment() instead.
+
+// ==========================================
+// Phase 3.2 Post-Migration Types
+// ==========================================
+
+export interface Package {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  duration_minutes: number;
+  consultation_type: string;
+  is_active: boolean;
+  display_order: number;
+  deleted_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Payment {
+  id: string;
+  appointment_id?: string;
+  patient_id: string;
+  gateway: string;
+  gateway_transaction_id?: string;
+  gateway_order_id?: string;
+  gateway_response?: Record<string, unknown>;
+  currency: string;
+  amount: number;
+  payment_status: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+  payment_method?: string;
+  receipt_url?: string;
+  refund_status?: string;
+  paid_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CalendarEvent {
+  id: string;
+  appointment_id: string;
+  patient_id: string;
+  google_event_id?: string;
+  google_meet_link?: string;
+  calendar_provider: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WhatsappLog {
+  id: string;
+  appointment_id?: string;
+  patient_id: string;
+  phone: string;
+  message_type: string;
+  provider: string;
+  status: string;
+  provider_message_id?: string;
+  error_message?: string;
+  sent_at?: string;
+  created_at: string;
+}
+
+export interface EmailLog {
+  id: string;
+  appointment_id?: string;
+  patient_id: string;
+  email: string;
+  subject: string;
+  message_type: string;
+  provider: string;
+  status: string;
+  provider_message_id?: string;
+  error_message?: string;
+  sent_at?: string;
+  created_at: string;
+}
+
+export interface Admin {
+  id: string;
+  username: string;
+  email: string;
+  password_hash: string;
+  role: string;
+  is_active: boolean;
+  last_login?: string;
+  deleted_at?: string;
+  created_at: string;
+  updated_at: string;
+}

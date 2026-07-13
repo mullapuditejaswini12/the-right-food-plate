@@ -7,19 +7,66 @@
  */
 
 import { readDb, writeDb, DatabaseSchema } from '../db';
+import {
+  IPatientsRepository,
+  IAppointmentsRepository,
+  IPackagesRepository,
+  IPaymentsRepository,
+  ISettingsRepository,
+  IWorkingDaysRepository,
+  IMeasurementsRepository,
+  ITimelineRepository,
+  IInvoicesRepository,
+  IRecommendationsRepository,
+  IScheduleOverridesRepository,
+  IAuditLogsRepository,
+  IAdminsRepository,
+  ICalendarEventsRepository,
+  IWhatsappLogsRepository,
+  IEmailLogsRepository,
+  ILabReportsRepository,
+  IDietPlansRepository,
+  IConsultationNotesRepository
+} from '../repositories/interfaces';
 
 export class DatabaseService {
+  // ---------------------------------------------------------
+  // Phase 3.3 Compatibility Layer Architecture
+  // ---------------------------------------------------------
+  // These repositories will be instantiated in upcoming checkpoints.
+  // Once injected, DatabaseService will delegate operations to them,
+  // preventing the need to rewrite the domain services all at once.
+  static patients?: IPatientsRepository;
+  static appointments?: IAppointmentsRepository;
+  static packages?: IPackagesRepository;
+  static payments?: IPaymentsRepository;
+  static settings?: ISettingsRepository;
+  static workingDays?: IWorkingDaysRepository;
+  static measurements?: IMeasurementsRepository;
+  static timeline?: ITimelineRepository;
+  static invoices?: IInvoicesRepository;
+  static recommendations?: IRecommendationsRepository;
+  static scheduleOverrides?: IScheduleOverridesRepository;
+  static auditLogs?: IAuditLogsRepository;
+  static admins?: IAdminsRepository;
+  static calendarEvents?: ICalendarEventsRepository;
+  static whatsappLogs?: IWhatsappLogsRepository;
+  static emailLogs?: IEmailLogsRepository;
+  static labReports?: ILabReportsRepository;
+  static dietPlans?: IDietPlansRepository;
+  static consultationNotes?: IConsultationNotesRepository;
+
   /**
-   * Reads the entire schema. 
-   * In a SQL environment, this would be replaced with specific SELECT queries in domain services.
+   * Reads the entire schema (Legacy JSON Flow)
+   * Future: Will be deprecated once all services migrate to calling Repositories directly.
    */
   static async getContext(): Promise<DatabaseSchema> {
-    return readDb(); // Currently synchronous, but API designed as async for future proofing
+    return readDb(); // Currently maintaining functionality via db.json
   }
 
   /**
-   * Writes the entire schema.
-   * In a SQL environment, this would be replaced with UPDATE/INSERT queries in domain services.
+   * Writes the entire schema (Legacy JSON Flow)
+   * Future: Will be deprecated. Write operations will be handled by specific Repositories.
    */
   static async saveContext(data: DatabaseSchema): Promise<void> {
     writeDb(data);
