@@ -1,0 +1,19 @@
+
+> website@0.1.0 dev
+> next dev
+
+⚠ Port 3000 is in use by process 62471, using available port 3001 instead.
+▲ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://192.168.29.151:3001
+- Environments: .env.local
+✓ Ready in 354ms
+⨯ Another next dev server is already running.
+
+- Local:        http://localhost:3000
+- PID:          62471
+- Dir:          /Users/shabarriesharjarapu/Desktop/tejaswini portfolio/website
+- Log:          .next/dev/logs/next-development.log
+
+Run kill 62471 to stop it.
+[?25h

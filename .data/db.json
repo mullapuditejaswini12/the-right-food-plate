@@ -87,6 +87,73 @@
       "notes": "",
       "leadSource": "Website Intake",
       "status": "Lead"
+    },
+    {
+      "id": "PAT-9O0KECN",
+      "fullName": "Mullapudi Tejaswini",
+      "phone": "+919998899988",
+      "email": "tejaswini@gmail.com",
+      "age": 22,
+      "gender": "Female",
+      "city": "Hyderabad",
+      "country": "India",
+      "createdAt": "2026-07-14T11:48:38.872Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-14T11:48:38.872Z",
+          "action": "Patient Record Created",
+          "author": "System"
+        },
+        {
+          "timestamp": "2026-07-14T18:55:05.800Z",
+          "action": "Appointment APT-LT8R was permanently deleted.",
+          "author": "System"
+        }
+      ]
+    },
+    {
+      "id": "PAT-H7ABDDX",
+      "fullName": "Mullapudi Manas",
+      "phone": "+919994449949",
+      "email": "manas@gmail.com",
+      "age": 25,
+      "gender": "Female",
+      "city": "Mumbai",
+      "country": "India",
+      "createdAt": "2026-07-14T18:54:07.672Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-14T18:54:07.672Z",
+          "action": "Patient Record Created",
+          "author": "System"
+        }
+      ],
+      "occupation": "",
+      "heightUnit": "cm",
+      "height": "168",
+      "heightFt": "",
+      "heightIn": "",
+      "weight": "74",
+      "bmi": 26.2,
+      "foodPreference": "",
+      "exerciseFrequency": "",
+      "sleepDuration": "",
+      "waterIntake": "",
+      "workingHours": "",
+      "medicalConditions": [],
+      "goals": [],
+      "allergies": "",
+      "currentMedications": "",
+      "additionalNotes": "",
+      "consent": true,
+      "patientId": "PAT-H7ABDDX",
+      "appointmentId": "APT-QUC9OZK",
+      "heightCm": 168,
+      "weightKg": 74,
+      "medicalCondition": "",
+      "notes": "",
+      "leadSource": "Website Intake",
+      "status": "Lead"
     }
   ],
   "appointments": [
@@ -155,51 +222,88 @@
       "transactionId": "TXN-BH9RQE9",
       "receiptNumber": "RCT-2026-5683",
       "invoiceNumber": "INV-N3U1117"
+    },
+    {
+      "id": "APT-QUC9OZK",
+      "patientId": "PAT-H7ABDDX",
+      "date": "2026-07-17",
+      "startTime": "15:00",
+      "endTime": "15:30",
+      "status": "Booked",
+      "lockedUntil": "2026-07-14T19:09:08.078Z",
+      "reservationToken": "res_tkn-7MP8O0M",
+      "bookingReference": "TRFP-2026-360224",
+      "createdAt": "2026-07-14T18:54:08.078Z",
+      "timeline": [
+        {
+          "timestamp": "2026-07-14T18:54:08.078Z",
+          "action": "Slot locked for payment",
+          "author": "System"
+        },
+        {
+          "timestamp": "2026-07-14T18:54:12.501Z",
+          "action": "Payment verified. TXN: TXN-ZELL3WA, Receipt: RCT-2026-2513",
+          "author": "System"
+        }
+      ],
+      "packageName": "Weekly Program",
+      "packagePrice": 699,
+      "consultationType": "Weekly Program",
+      "optionalAddons": [],
+      "paymentStatus": "Paid",
+      "invoiceStatus": "Pending",
+      "transactionId": "TXN-ZELL3WA",
+      "receiptNumber": "RCT-2026-2513",
+      "invoiceNumber": "INV-G6CXW4B"
     }
   ],
   "overrides": [],
   "settings": {
     "consultationDuration": 30,
     "lunchBreakEnabled": true,
-    "lunchStartTime": "12:00",
-    "lunchEndTime": "14:00",
+    "lunchStartTime": "12:00:00",
+    "lunchEndTime": "14:00:00",
     "workingDays": {
       "0": {
         "enabled": false,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       },
       "1": {
         "enabled": true,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       },
       "2": {
         "enabled": true,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       },
       "3": {
         "enabled": true,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       },
       "4": {
         "enabled": true,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       },
       "5": {
         "enabled": true,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       },
       "6": {
         "enabled": true,
-        "startTime": "09:00",
-        "endTime": "17:00"
+        "startTime": "09:00:00",
+        "endTime": "17:00:00"
       }
-    }
+    },
+    "bookingBufferMinutes": 30,
+    "personalizedPlanBasePrice": 799,
+    "clinicalComplexityCharge": 199,
+    "consultationCreditEnabled": true
   },
   "invoices": [
     {
@@ -240,6 +344,19 @@
       "finalTotal": 499,
       "createdAt": "2026-07-10T14:17:39.811Z",
       "updatedAt": "2026-07-10T14:17:39.811Z"
+    },
+    {
+      "id": "INV-G6CXW4B",
+      "patientId": "PAT-H7ABDDX",
+      "appointmentId": "APT-QUC9OZK",
+      "status": "Paid",
+      "basePrice": 699,
+      "clinicalComplexityCharge": 0,
+      "additionalServicesCharge": 0,
+      "consultationCredit": 0,
+      "finalTotal": 699,
+      "createdAt": "2026-07-14T18:54:12.501Z",
+      "updatedAt": "2026-07-14T18:54:12.501Z"
     }
   ],
   "measurements": [
@@ -260,6 +377,15 @@
       "bmi": 24.2,
       "id": "MSR-8RIRT0S",
       "date": "2026-07-10T14:18:59.197Z"
+    },
+    {
+      "patientId": "PAT-H7ABDDX",
+      "appointmentId": "APT-QUC9OZK",
+      "height": 168,
+      "weight": 74,
+      "bmi": 26.2,
+      "id": "MSR-EDA801J",
+      "date": "2026-07-14T18:54:32.901Z"
     }
   ],
   "auditLogs": [
@@ -277,6 +403,14 @@
       "action": "Measurement Recorded",
       "entityType": "Patient",
       "entityId": "PAT-FWW0WJC",
+      "author": "System"
+    },
+    {
+      "id": "AUDIT-1YSAM6G",
+      "timestamp": "2026-07-14T18:54:32.902Z",
+      "action": "Measurement Recorded",
+      "entityType": "Patient",
+      "entityId": "PAT-H7ABDDX",
       "author": "System"
     }
   ]

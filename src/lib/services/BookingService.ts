@@ -69,7 +69,7 @@ export class BookingService {
     const db = await DatabaseService.getContext();
     
     // Concurrency / Overflow Engine
-    const slots = generateSlotsForDate(dateStr);
+    const slots = generateSlotsForDate(dateStr, db);
     const targetBlock = slots.find(s => s.startTime === startTime && s.endTime === endTime);
     
     if (!targetBlock) throw new Error("Invalid time slot selected.");
@@ -249,7 +249,7 @@ export class BookingService {
     const index = db.appointments.findIndex(a => a.id === appointmentId);
     if (index === -1) throw new Error("Appointment not found");
 
-    const slots = generateSlotsForDate(newDate);
+    const slots = generateSlotsForDate(newDate, db);
     const targetBlock = slots.find(s => s.startTime === newBlockStartTime && s.endTime === newBlockEndTime);
     
     if (!targetBlock || targetBlock.status === 'FULL' || targetBlock.status === 'UNAVAILABLE') {

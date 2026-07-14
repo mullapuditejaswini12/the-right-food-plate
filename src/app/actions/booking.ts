@@ -20,7 +20,9 @@ export async function fetchAvailability(date: string): Promise<GeneratedSlot[]> 
   try {
     // Validate date format (YYYY-MM-DD)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
-    return fetchEngineAvailability(date);
+    const { DatabaseService } = await import('@/lib/services/DatabaseService');
+    const db = await DatabaseService.getContext();
+    return fetchEngineAvailability(date, db);
   } catch (error) {
     console.error("[ACTION] Error fetching availability:", error);
     return [];
@@ -200,7 +202,10 @@ export async function checkDuplicatePatientAction(phone: string, email: string) 
 
 export async function fetchMonthStatus(year: number, month: number) {
   if (typeof year !== 'number' || typeof month !== 'number') return {};
-  return getEngineMonthStatus(year, month);
+  const { DatabaseService } = await import('@/lib/services/DatabaseService');
+  const db = await DatabaseService.getContext();
+  console.log("[RUNTIME DIAGNOSTIC] fetchMonthStatus() - db defined after getContext():", db !== undefined);
+  return getEngineMonthStatus(year, month, db);
 }
 
   export async function fetchDashboardData() {

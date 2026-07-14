@@ -1,4 +1,4 @@
-import { readDb } from './db';
+import { readDb, DatabaseSchema } from './db';
 
 export interface GeneratedSlot {
   startTime: string; // HH:mm
@@ -32,8 +32,12 @@ export function minsToTime(mins: number): string {
  * Main Scheduling Engine Algorithm.
  * Dynamically computes all slots for a given date.
  */
-export function generateSlotsForDate(dateStr: string): GeneratedSlot[] {
-  const db = readDb();
+export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): GeneratedSlot[] {
+  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - typeof db:", typeof db);
+  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - db === undefined:", db === undefined);
+  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - db?.settings exists:", db?.settings !== undefined);
+  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - db?.settings?.workingDays exists:", db?.settings?.workingDays !== undefined);
+
   // dateStr is 'YYYY-MM-DD', which JavaScript parses as UTC midnight.
   // Therefore, we must use getUTCDay() to get the correct day of the week.
   const dateObj = new Date(dateStr);
@@ -180,8 +184,8 @@ export function generateSlotsForDate(dateStr: string): GeneratedSlot[] {
 /**
  * Checks if a specific date has any available slots.
  */
-export function isDateAvailable(dateStr: string): boolean {
-  const slots = generateSlotsForDate(dateStr);
+export function isDateAvailable(dateStr: string, db: DatabaseSchema): boolean {
+  const slots = generateSlotsForDate(dateStr, db);
   return slots.some(s => s.status === 'AVAILABLE');
 }
 
@@ -189,7 +193,8 @@ export function isDateAvailable(dateStr: string): boolean {
  * Returns month status for the calendar UI.
  * Returns map of date (YYYY-MM-DD) -> 'AVAILABLE' | 'PARTIAL' | 'FULL' | 'UNAVAILABLE' | 'HOLIDAY'
  */
-export function getMonthStatus(year: number, month: number): Record<string, string> {
+export function getMonthStatus(year: number, month: number, db: DatabaseSchema): Record<string, string> {
+  console.log("[RUNTIME DIAGNOSTIC] getMonthStatus() - Received db:", db !== undefined ? "Object" : "undefined");
   const statusMap: Record<string, string> = {};
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -206,7 +211,7 @@ export function getMonthStatus(year: number, month: number): Record<string, stri
       continue;
     }
 
-    const slots = generateSlotsForDate(dateStr);
+    const slots = generateSlotsForDate(dateStr, db);
     
     if (slots.length === 0) {
       statusMap[dateStr] = 'HOLIDAY'; // Covers weekends off and Vacations/Single Day blocks

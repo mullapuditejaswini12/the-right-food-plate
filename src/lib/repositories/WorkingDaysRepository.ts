@@ -17,7 +17,9 @@ export class WorkingDaysRepository implements IWorkingDaysRepository {
     const result: Record<number, WorkingDay> = {};
     if (data) {
       for (const row of data) {
-        result[row.id] = {
+        // Map PostgreSQL ID (1=Mon, 7=Sun) to Frontend ID (0=Sun, 1=Mon)
+        const frontendId = row.id === 7 ? 0 : row.id;
+        result[frontendId] = {
           enabled: row.enabled,
           startTime: row.start_time,
           endTime: row.end_time,
@@ -29,12 +31,17 @@ export class WorkingDaysRepository implements IWorkingDaysRepository {
   }
 
   async update(days: Record<number, WorkingDay>): Promise<void> {
-    const upsertData = Object.entries(days).map(([idStr, day]) => ({
-      id: parseInt(idStr, 10),
-      enabled: day.enabled,
-      start_time: day.startTime,
-      end_time: day.endTime,
-    }));
+    const upsertData = Object.entries(days).map(([idStr, day]) => {
+      const frontendId = parseInt(idStr, 10);
+      // Map Frontend ID (0=Sun, 1=Mon) back to PostgreSQL ID (1=Mon, 7=Sun)
+      const postgresId = frontendId === 0 ? 7 : frontendId;
+      return {
+        id: postgresId,
+        enabled: day.enabled,
+        start_time: day.startTime,
+        end_time: day.endTime,
+      };
+    });
 
     const { error } = await supabase
       .from('working_days')
