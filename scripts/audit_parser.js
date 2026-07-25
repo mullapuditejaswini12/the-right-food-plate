@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const repoDir = path.join(__dirname, 'src/lib/repositories');
+const repoDir = path.join(__dirname, '../src/lib/repositories');
 const files = fs.readdirSync(repoDir).filter(f => f.endsWith('Repository.ts'));
 
 for (const file of files) {

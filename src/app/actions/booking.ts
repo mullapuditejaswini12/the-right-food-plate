@@ -204,7 +204,6 @@ export async function fetchMonthStatus(year: number, month: number) {
   if (typeof year !== 'number' || typeof month !== 'number') return {};
   const { DatabaseService } = await import('@/lib/services/DatabaseService');
   const db = await DatabaseService.getContext();
-  console.log("[RUNTIME DIAGNOSTIC] fetchMonthStatus() - db defined after getContext():", db !== undefined);
   return getEngineMonthStatus(year, month, db);
 }
 

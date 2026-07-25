@@ -1,4 +1,4 @@
-import { DatabaseService } from './src/lib/services/DatabaseService';
+import { DatabaseService } from '../../src/lib/services/DatabaseService';
 
 async function test() {
   console.log("Starting test...");

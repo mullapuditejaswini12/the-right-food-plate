@@ -81,12 +81,7 @@ export class DatabaseService {
    * Future: Will be deprecated once all services migrate to calling Repositories directly.
    */
   static async getContext(): Promise<DatabaseSchema> {
-    console.log("[RUNTIME DIAGNOSTIC] DatabaseService.getContext() - Executing");
     const db = readDb(); // Currently maintaining functionality via db.json
-    console.log("[RUNTIME DIAGNOSTIC] DatabaseService.getContext() - readDb() returned successfully:", db !== undefined);
-    console.log("[RUNTIME DIAGNOSTIC] DatabaseService.getContext() - db is defined:", db !== undefined);
-    console.log("[RUNTIME DIAGNOSTIC] DatabaseService.getContext() - db.settings exists:", db && db.settings !== undefined);
-    console.log("[RUNTIME DIAGNOSTIC] DatabaseService.getContext() - db.settings.workingDays exists:", db && db.settings && db.settings.workingDays !== undefined);
 
     try {
       // Compatibility Layer: Bridge migrated configurations into legacy flow

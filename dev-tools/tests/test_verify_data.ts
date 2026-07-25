@@ -1,7 +1,7 @@
-import { WorkingDaysRepository } from './src/lib/repositories/WorkingDaysRepository';
-import { SettingsRepository } from './src/lib/repositories/SettingsRepository';
-import { DatabaseService } from './src/lib/services/DatabaseService';
-import { ScheduleOverridesRepository } from './src/lib/repositories/ScheduleOverridesRepository';
+import { WorkingDaysRepository } from '../../src/lib/repositories/WorkingDaysRepository';
+import { SettingsRepository } from '../../src/lib/repositories/SettingsRepository';
+import { DatabaseService } from '../../src/lib/services/DatabaseService';
+import { ScheduleOverridesRepository } from '../../src/lib/repositories/ScheduleOverridesRepository';
 
 async function verify() {
   console.log("=== WorkingDaysRepository ===");

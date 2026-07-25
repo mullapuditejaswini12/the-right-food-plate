@@ -33,10 +33,6 @@ export function minsToTime(mins: number): string {
  * Dynamically computes all slots for a given date.
  */
 export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): GeneratedSlot[] {
-  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - typeof db:", typeof db);
-  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - db === undefined:", db === undefined);
-  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - db?.settings exists:", db?.settings !== undefined);
-  console.log("[RUNTIME DIAGNOSTIC] generateSlotsForDate() - db?.settings?.workingDays exists:", db?.settings?.workingDays !== undefined);
 
   // dateStr is 'YYYY-MM-DD', which JavaScript parses as UTC midnight.
   // Therefore, we must use getUTCDay() to get the correct day of the week.
@@ -194,7 +190,6 @@ export function isDateAvailable(dateStr: string, db: DatabaseSchema): boolean {
  * Returns map of date (YYYY-MM-DD) -> 'AVAILABLE' | 'PARTIAL' | 'FULL' | 'UNAVAILABLE' | 'HOLIDAY'
  */
 export function getMonthStatus(year: number, month: number, db: DatabaseSchema): Record<string, string> {
-  console.log("[RUNTIME DIAGNOSTIC] getMonthStatus() - Received db:", db !== undefined ? "Object" : "undefined");
   const statusMap: Record<string, string> = {};
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 

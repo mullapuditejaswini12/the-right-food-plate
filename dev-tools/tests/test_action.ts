@@ -1,4 +1,4 @@
-import { fetchMonthStatus } from './src/app/actions/booking';
+import { fetchMonthStatus } from '../../src/app/actions/booking';
 
 async function test() {
   try {
