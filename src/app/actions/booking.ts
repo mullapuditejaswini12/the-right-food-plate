@@ -9,7 +9,6 @@ import { AvailabilityService } from "@/lib/services/AvailabilityService";
 import { SettingsService } from "@/lib/services/SettingsService";
 import { PaymentAdapter } from "@/lib/services/PaymentAdapter";
 import { AuditService } from "@/lib/services/AuditService";
-import { MeasurementService } from "@/lib/services/MeasurementService";
 import { config } from "@/lib/config";
 
 // ==========================================
@@ -499,7 +498,9 @@ export async function submitIntakeFormAction(payload: Partial<Patient> & { patie
     }
     
     // Add new Measurement record
-    await MeasurementService.addMeasurement({
+    await PatientService.addMeasurement({
+      id: generateId('MSR'),
+      date: new Date().toISOString(),
       patientId,
       appointmentId: payload.appointmentId,
       height: payload.heightCm || 0,
