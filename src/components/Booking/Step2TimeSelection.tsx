@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { useBooking } from "./BookingContext";
 import { fetchAvailability } from "@/app/actions/booking";
@@ -10,6 +10,7 @@ export default function Step2TimeSelection() {
   const { selectedDate, selectedTimeSlot, setSelectedTimeSlot, setCurrentStep, patientData, selectedPackage } = useBooking();
   const [slots, setSlots] = useState<GeneratedSlot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const footerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const loadSlots = async () => {
@@ -70,7 +71,14 @@ export default function Step2TimeSelection() {
                   <button
                     key={timeString}
                     disabled={isFull}
-                    onClick={() => setSelectedTimeSlot(timeString)}
+                    onClick={() => {
+                      setSelectedTimeSlot(timeString);
+                      // Auto-scroll to footer so Next button is visible
+                      setTimeout(() => {
+                        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        footerRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+                      }, 100);
+                    }}
                     className={`
                       p-5 rounded-2xl border text-center transition-all relative overflow-hidden group
                       ${isSelected 
@@ -100,7 +108,7 @@ export default function Step2TimeSelection() {
         </div>
       </div>
 
-      <div className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
+      <div ref={footerRef} className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
         <button
           onClick={() => setCurrentStep(1)}
           className="text-text-light hover:text-dark font-medium transition-colors flex items-center gap-2"

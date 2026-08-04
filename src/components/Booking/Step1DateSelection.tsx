@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useBooking } from "./BookingContext";
 import { fetchMonthStatus } from "@/app/actions/booking";
@@ -8,6 +8,7 @@ import { fetchMonthStatus } from "@/app/actions/booking";
 export default function Step1DateSelection() {
   const { selectedDate, setSelectedDate, setCurrentStep, setIsOpen } = useBooking();
   const [currentMonth, setCurrentMonth] = useState(selectedDate || new Date());
+  const footerRef = useRef<HTMLDivElement>(null);
   
   // Maps date string (YYYY-MM-DD) to status ('AVAILABLE', 'PARTIAL', 'FULL', 'UNAVAILABLE', 'HOLIDAY')
   const [availabilityMap, setAvailabilityMap] = useState<Record<string, string>>({});
@@ -56,6 +57,11 @@ export default function Step1DateSelection() {
     
     if (status && status !== 'UNAVAILABLE' && status !== 'HOLIDAY' && status !== 'FULL') {
       setSelectedDate(dateObj);
+      // Auto-scroll to footer so Next button is visible
+      setTimeout(() => {
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        footerRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+      }, 100);
     }
   };
 
@@ -161,7 +167,7 @@ export default function Step1DateSelection() {
         </div>
       </div>
 
-      <div className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
+      <div ref={footerRef} className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
         <button
           onClick={() => setIsOpen(false)}
           className="text-text-light hover:text-dark font-medium transition-colors flex items-center gap-2"

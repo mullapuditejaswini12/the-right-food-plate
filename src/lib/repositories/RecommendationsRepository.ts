@@ -134,4 +134,19 @@ export class RecommendationsRepository implements IRecommendationsRepository {
 
     return this.mapToDomain(data);
   }
+
+  async findAll(): Promise<Recommendation[]> {
+    const { data, error } = await supabase
+      .from('recommendations')
+      .select('*')
+      .is('deleted_at', null)
+      .order('recommended_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching all recommendations:', error);
+      throw new Error('Failed to fetch all recommendations');
+    }
+
+    return (data || []).map(row => this.mapToDomain(row));
+  }
 }

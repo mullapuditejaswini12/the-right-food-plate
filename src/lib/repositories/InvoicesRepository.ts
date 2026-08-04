@@ -148,4 +148,19 @@ export class InvoicesRepository implements IInvoicesRepository {
 
     return data ? this.mapToDomain(data) : null;
   }
+
+  async findAll(): Promise<Invoice[]> {
+    const { data, error } = await supabase
+      .from('invoices')
+      .select('*')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching all invoices:', error);
+      throw new Error('Failed to fetch all invoices');
+    }
+
+    return (data || []).map(row => this.mapToDomain(row));
+  }
 }

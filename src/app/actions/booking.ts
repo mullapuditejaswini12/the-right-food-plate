@@ -1,13 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AppointmentStatus, Patient, ScheduleOverride, Settings, readDb, writeDb, Appointment, Invoice } from "@/lib/db";
+import { AppointmentStatus, Patient, ScheduleOverride, Settings, Appointment, Invoice } from "@/lib/db";
 import { generateSlotsForDate as fetchEngineAvailability, getMonthStatus as getEngineMonthStatus, GeneratedSlot } from "@/lib/scheduling";
 import { BookingService } from "@/lib/services/BookingService";
 import { PatientService } from "@/lib/services/PatientService";
-import { AppointmentsRepository } from "@/lib/repositories/AppointmentsRepository";
-import { InvoicesRepository } from "@/lib/repositories/InvoicesRepository";
-import { PaymentsRepository } from "@/lib/repositories/PaymentsRepository";
 import { AvailabilityService } from "@/lib/services/AvailabilityService";
 import { SettingsService } from "@/lib/services/SettingsService";
 import { PaymentAdapter } from "@/lib/services/PaymentAdapter";
@@ -22,9 +19,8 @@ export async function fetchAvailability(date: string): Promise<GeneratedSlot[]> 
   try {
     // Validate date format (YYYY-MM-DD)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
-    const { DatabaseService } = await import('@/lib/services/DatabaseService');
-    const db = await DatabaseService.getContext();
-    return fetchEngineAvailability(date, db);
+    const context = await BookingService.buildSchedulingContext();
+    return fetchEngineAvailability(date, context);
   } catch (error) {
     console.error("[ACTION] Error fetching availability:", error);
     return [];
@@ -83,127 +79,9 @@ export async function createPaymentIntent(amount: number, bookingReference: stri
 
 export async function verifyPaymentWebhook(appointmentId: string, reservationToken: string, status: 'success' | 'failure' = 'success') {
   try {
-    const db = await readDb();
-    const appt = db.appointments.find((a: Appointment) => a.id === appointmentId);
-    if (!appt) return { success: false, error: "Appointment not found." };
+    const result = await BookingService.verifyPayment(appointmentId, reservationToken, status);
+    if (!result.success) return result;
     
-    if (appt.reservationToken !== reservationToken) {
-      return { success: false, error: "Unauthorized." };
-    }
-
-    if (appt.status === 'Expired') {
-      return { success: false, error: "Reservation has expired." };
-    }
-
-    if (status === 'success') {
-      appt.paymentStatus = 'Paid';
-      appt.status = 'Booked';
-      
-      const transactionId = crypto.randomUUID();
-      const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      
-      appt.transactionId = transactionId;
-      appt.receiptNumber = receiptNumber;
-
-      // Update or create Invoice
-      if (!db.invoices) db.invoices = [];
-      let invoice = db.invoices.find((i: Invoice) => i.appointmentId === appointmentId);
-      if (!invoice) {
-        invoice = {
-          id: crypto.randomUUID(),
-          patientId: appt.patientId,
-          appointmentId: appt.id,
-          status: 'Paid',
-          basePrice: appt.packagePrice || 0,
-          clinicalComplexityCharge: 0,
-          additionalServicesCharge: 0,
-          consultationCredit: 0,
-          finalTotal: appt.packagePrice || 0,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-        db.invoices.push(invoice);
-      } else {
-        invoice.status = 'Paid';
-        invoice.updatedAt = new Date().toISOString();
-      }
-      
-      appt.invoiceNumber = invoice.id;
-      
-      if (!appt.timeline) appt.timeline = [];
-      appt.timeline.push({
-        timestamp: new Date().toISOString(),
-        action: `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`,
-        author: 'System'
-      });
-      
-      // Dual-write Supabase updates
-      try {
-        const apptRepo = new AppointmentsRepository();
-        await apptRepo.update(appointmentId, { 
-          paymentStatus: 'Paid',
-          status: 'Booked',
-          transactionId,
-          receiptNumber,
-          invoiceNumber: invoice.id
-        });
-
-        const invoiceRepo = new InvoicesRepository();
-        // Check if invoice exists in Supabase first
-        const existingInvoice = await invoiceRepo.findByAppointment(appointmentId);
-        if (existingInvoice) {
-           await invoiceRepo.update(existingInvoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
-        } else {
-           await invoiceRepo.create(invoice as Invoice);
-        }
-
-        // Persist Payment to Supabase
-        const paymentRepo = new PaymentsRepository();
-        await paymentRepo.create({
-          id: transactionId,
-          appointment_id: appt.id,
-          patient_id: appt.patientId,
-          gateway: 'mock_gateway',
-          gateway_transaction_id: transactionId,
-          currency: 'INR',
-          amount: appt.packagePrice || 0,
-          payment_status: 'Paid',
-          payment_method: 'Card', // Assumption based on mock
-          paid_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        });
-
-        // Persist Timeline events to Supabase
-        await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
-        await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
-      } catch (e) {
-        console.error('[verifyPaymentWebhook] Failed to persist updates to Supabase:', e);
-      }
-      
-      await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
-    } else {
-      appt.paymentStatus = 'Failed';
-      if (!appt.timeline) appt.timeline = [];
-      appt.timeline.push({
-        timestamp: new Date().toISOString(),
-        action: 'Payment failed via webhook',
-        author: 'System'
-      });
-      
-      // Dual-write Supabase updates
-      try {
-        const apptRepo = new AppointmentsRepository();
-        await apptRepo.updatePaymentStatus(appointmentId, 'Failed');
-        await PatientService.addTimelineEvent(appt.patientId, 'Payment failed via webhook', 'System', appointmentId);
-      } catch (e) {
-        console.error('[verifyPaymentWebhook] Failed to persist payment failure to Supabase:', e);
-      }
-      
-      await AuditService.log('Payment Failed', 'Appointment', appointmentId, 'System Webhook');
-    }
-    
-    await writeDb(db);
     revalidatePath("/admin");
     
     return { success: true };
@@ -214,16 +92,16 @@ export async function verifyPaymentWebhook(appointmentId: string, reservationTok
 }
 
 export async function checkDuplicatePatientAction(phone: string, email: string) {
-  const db = readDb();
+  const allPatients = await PatientService.getAllPatients();
   const sanitizedPhone = phone.trim();
   const sanitizedEmail = email ? email.toLowerCase().trim() : '';
   
   // Step 1: Check by Phone
-  const phoneMatch = db.patients.find((p: Patient) => p.phone === sanitizedPhone);
+  const phoneMatch = allPatients.find((p: Patient) => p.phone === sanitizedPhone);
   
   // Step 2: Check by Email
   const emailMatch = sanitizedEmail 
-    ? db.patients.find((p: Patient) => p.email && p.email.toLowerCase() === sanitizedEmail) 
+    ? allPatients.find((p: Patient) => p.email && p.email.toLowerCase() === sanitizedEmail) 
     : null;
   
   // Case A: Same Phone AND Same Email → same patient → auto-link (no warning needed)
@@ -258,42 +136,13 @@ export async function checkDuplicatePatientAction(phone: string, email: string) 
 
 export async function fetchMonthStatus(year: number, month: number) {
   if (typeof year !== 'number' || typeof month !== 'number') return {};
-  const { DatabaseService } = await import('@/lib/services/DatabaseService');
-  const db = await DatabaseService.getContext();
-  return getEngineMonthStatus(year, month, db);
+  const context = await BookingService.buildSchedulingContext();
+  return getEngineMonthStatus(year, month, context);
 }
 
   export async function fetchDashboardData() {
     try {
-      let appointments = await BookingService.getAppointmentsWithPatients();
-      let patients = await PatientService.getAllPatients();
-      const settings = await SettingsService.getSettings();
-      const overrides = await AvailabilityService.getOverrides();
-      
-      const db = await readDb();
-      let invoices = db.invoices || [];
-      let recommendations = db.recommendations || [];
-
-      if (!config.app.demoMode) {
-        appointments = appointments.filter(a => !a.isDemo);
-        patients = patients.filter(p => !p.isDemo);
-        
-        // Find which patient IDs are demo
-        const demoPatientIds = new Set((db.patients || []).filter((p: Patient) => p.isDemo).map((p: Patient) => p.id));
-        
-        // Filter invoices & recommendations related to demo records
-        invoices = invoices.filter((i: { patientId: string }) => !demoPatientIds.has(i.patientId));
-        recommendations = recommendations.filter((r: { patientId: string }) => !demoPatientIds.has(r.patientId));
-      }
-  
-      return {
-        appointments,
-        patients,
-        settings,
-        overrides,
-        invoices,
-        recommendations
-      };
+      return await BookingService.getDashboardData();
     } catch (error) {
       console.error("[ACTION] Dashboard data fetch error:", error);
       return { appointments: [], patients: [], settings: null, overrides: [], invoices: [], recommendations: [] };
@@ -315,83 +164,22 @@ export async function updatePaymentStatusAction(id: string, paymentStatus: 'Pend
   const appointment = await BookingService.getAppointment(id);
   if (!appointment) return false;
   
-  appointment.paymentStatus = paymentStatus;
-  const db = readDb();
-  const idx = db.appointments.findIndex((a: Appointment) => a.id === id);
-  if (idx !== -1) {
-    db.appointments[idx].paymentStatus = paymentStatus;
-    
-    // Add timeline event
-    if (!db.appointments[idx].timeline) db.appointments[idx].timeline = [];
-    db.appointments[idx].timeline.push({
-      timestamp: new Date().toISOString(),
-      action: `Payment status marked as ${paymentStatus}`,
-      author: "System / Admin"
-    });
-    
-    // Also push to Patient timeline
-    const patientIdx = db.patients.findIndex((p: Patient) => p.id === appointment.patientId);
-    if (patientIdx !== -1) {
-      if (!db.patients[patientIdx].timeline) db.patients[patientIdx].timeline = [];
-      db.patients[patientIdx].timeline.push({
-        timestamp: new Date().toISOString(),
-        action: `Payment status for ${appointment.packageName || 'Package'} marked as ${paymentStatus}`,
-        author: "System / Admin"
-      });
-    }
-
-    await AuditService.log(`Payment Status Updated to ${paymentStatus}`, 'Appointment', id, 'Admin');
-
-    writeDb(db);
+  const success = await BookingService.updatePaymentStatus(id, paymentStatus);
+  if (success) {
     revalidatePath("/admin");
     revalidatePath(`/admin/patients/${appointment.patientId}`);
-    return true;
   }
-  return false;
+  return success;
 }
 
 export async function addManualPaymentAction(patientId: string, packageName: string, packagePrice: number) {
   if (!patientId || !packageName) return false;
-  const db = readDb();
-  
-  const newAppointment: Appointment = {
-    id: crypto.randomUUID(),
-    patientId,
-    date: new Date().toISOString().split('T')[0],
-    startTime: "00:00",
-    endTime: "00:00",
-    status: "Completed" as AppointmentStatus,
-    packageName,
-    packagePrice,
-    paymentStatus: "Paid",
-    invoiceNumber: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-    timeline: [{
-      timestamp: new Date().toISOString(),
-      action: `Payment of ₹${packagePrice} recorded for ${packageName}`,
-      author: "System / Admin"
-    }]
-  };
-  
-  db.appointments.push(newAppointment);
-  await AuditService.log(`Manual Payment Added (${packageName})`, 'Appointment', newAppointment.id, 'Admin');
-
-  // Add to patient timeline
-  const patientIdx = db.patients.findIndex((p: Patient) => p.id === patientId);
-  if (patientIdx !== -1) {
-    if (!db.patients[patientIdx].timeline) db.patients[patientIdx].timeline = [];
-    db.patients[patientIdx].timeline.push({
-      timestamp: new Date().toISOString(),
-      action: `Manual payment of ₹${packagePrice} recorded for ${packageName}`,
-      author: "System / Admin"
-    });
+  const success = await BookingService.createManualPayment(patientId, packageName, packagePrice);
+  if (success) {
+    revalidatePath("/admin");
+    revalidatePath(`/admin/patients/${patientId}`);
   }
-
-  writeDb(db);
-  
-  revalidatePath("/admin");
-  revalidatePath(`/admin/patients/${patientId}`);
-  return true;
+  return success;
 }
 
 export async function deleteAppointmentAction(id: string) {

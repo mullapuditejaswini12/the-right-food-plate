@@ -100,6 +100,7 @@ export interface IInvoicesRepository {
   findById(id: string): Promise<Invoice | null>;
   findByPatient(patientId: string): Promise<Invoice[]>;
   findByAppointment(appointmentId: string): Promise<Invoice | null>;
+  findAll(): Promise<Invoice[]>;
 }
 
 export interface IRecommendationsRepository {
@@ -109,6 +110,7 @@ export interface IRecommendationsRepository {
   findById(id: string): Promise<Recommendation | null>;
   findByPatient(patientId: string): Promise<Recommendation[]>;
   updateStatus(id: string, status: string): Promise<Recommendation>;
+  findAll(): Promise<Recommendation[]>;
 }
 
 export interface IAuditLogsRepository {

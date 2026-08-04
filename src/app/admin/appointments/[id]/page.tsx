@@ -182,6 +182,9 @@ export default function AppointmentDetailsPage() {
               <button onClick={() => handleStatusChange("Completed")} className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-bold hover:bg-blue-100 transition-colors border border-blue-100">Mark Completed</button>
               <button onClick={() => setShowRescheduleModal(true)} className="px-4 py-2 bg-gray-100 text-dark rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors border border-gray-200">Reschedule</button>
               <button onClick={() => handleStatusChange("Cancelled")} className="px-4 py-2 bg-yellow-50 text-yellow-600 rounded-xl text-sm font-bold hover:bg-yellow-100 transition-colors border border-yellow-100">Cancel</button>
+              {data.status !== 'No Show' && (
+                <button onClick={() => handleStatusChange("No Show")} className="px-4 py-2 bg-gray-50 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors border border-gray-100">No Show</button>
+              )}
             </>
           )}
           <button onClick={handleDelete} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl text-sm font-bold hover:bg-rose-100 transition-colors border border-rose-100">Delete</button>

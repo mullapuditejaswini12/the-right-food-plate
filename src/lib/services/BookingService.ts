@@ -3,10 +3,23 @@ import { DatabaseService } from './DatabaseService';
 import { config } from '../config';
 import { PatientService } from './PatientService';
 import { AppointmentsRepository } from '../repositories/AppointmentsRepository';
-import { generateSlotsForDate, timeToMins, minsToTime } from '../scheduling';
+import { generateSlotsForDate, timeToMins, minsToTime, SchedulingContext } from '../scheduling';
+import { SettingsService } from './SettingsService';
 
 export class BookingService {
   
+  static async buildSchedulingContext(): Promise<SchedulingContext> {
+    const settings = await SettingsService.getSettings();
+    const overrides = await DatabaseService.scheduleOverrides.listAll();
+    const appointments = await DatabaseService.appointments.listAll();
+    
+    return {
+      settings,
+      overrides,
+      appointments
+    };
+  }
+
   /**
    * Consultation Lock: Returns true only if the appointment date is today or in the past.
    * Future consultations should NOT allow editing of Measurements, Notes, Diet Plans, Lab Reports.
@@ -21,42 +34,33 @@ export class BookingService {
   
   static async getAppointment(id: string): Promise<Appointment | undefined> {
     await this.autoCleanupLocks();
-    const db = await DatabaseService.getContext();
-    return db.appointments.find(a => a.id === id);
+    const appt = await DatabaseService.appointments.findById(id);
+    return appt || undefined;
   }
 
   static async autoCleanupLocks(): Promise<void> {
-    const db = await DatabaseService.getContext();
     const now = new Date().toISOString();
-    let changed = false;
+    const appointments = await DatabaseService.appointments.listAll();
 
-    for (const appt of db.appointments) {
+    for (const appt of appointments) {
       if (appt.status === 'Pending Payment' && appt.lockedUntil && appt.lockedUntil < now) {
-        appt.status = 'Expired';
-        appt.timeline = appt.timeline || [];
-        appt.timeline.push({
-          timestamp: now,
-          action: "Payment lock expired",
-          author: "System"
-        });
-        changed = true;
+        await DatabaseService.appointments.updateStatus(appt.id, 'Expired');
+        if (appt.patientId) {
+          await PatientService.addTimelineEvent(appt.patientId, "Payment lock expired", "System", appt.id);
+        }
       }
-    }
-
-    if (changed) {
-      await DatabaseService.saveContext(db);
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static async getAppointmentsWithPatients(): Promise<any[]> {
-    const db = await DatabaseService.getContext();
+    const appointments = await DatabaseService.appointments.listAll();
     
     // Resolve patients from Supabase (fully migrated) instead of db.json
     const allPatients = await PatientService.getAllPatients();
     const patientMap = new Map(allPatients.map(p => [p.id, p]));
     
-    return db.appointments.map(app => {
+    return appointments.map(app => {
       const p = patientMap.get(app.patientId);
       return { ...app, patient: p };
     }).sort((a, b) => new Date(`${b.date}T${b.startTime}`).getTime() - new Date(`${a.date}T${a.startTime}`).getTime());
@@ -72,10 +76,10 @@ export class BookingService {
     forceExistingPatientId?: string
   ) {
     await this.autoCleanupLocks();
-    const db = await DatabaseService.getContext();
+    const context = await this.buildSchedulingContext();
     
     // Concurrency / Overflow Engine
-    const slots = generateSlotsForDate(dateStr, db);
+    const slots = generateSlotsForDate(dateStr, context);
     const targetBlock = slots.find(s => s.startTime === startTime && s.endTime === endTime);
     
     if (!targetBlock) throw new Error("Invalid time slot selected.");
@@ -90,11 +94,11 @@ export class BookingService {
       };
     }
 
-    const duration = db.settings.consultationDuration;
+    const duration = context.settings.consultationDuration;
     const blockStartMins = timeToMins(startTime);
     const capacity = Math.floor(60 / duration);
     
-    const existingAppointments = db.appointments.filter(a => a.date === dateStr && a.status !== 'Cancelled' && a.status !== 'Expired');
+    const existingAppointments = context.appointments.filter(a => a.date === dateStr && a.status !== 'Cancelled' && a.status !== 'Expired');
     
     let assignedStartMins = -1;
     for (let i = 0; i < capacity; i++) {
@@ -118,9 +122,6 @@ export class BookingService {
     // Create/Update Patient
     const patientId = await PatientService.upsertPatient(patientData, forceNewPatient, forceExistingPatientId);
     
-    // Reload DB context to include newly created/updated patient
-    const freshDb = await DatabaseService.getContext();
-
     // Cross-verify patient exists via the fully migrated service (not db.json)
     const patientRecord = await PatientService.getPatientById(patientId);
     if (!patientRecord) {
@@ -158,14 +159,8 @@ export class BookingService {
       invoiceStatus: 'Pending'
     };
 
-    // Dual-write: persist to Supabase via repository
-    try {
-      const apptRepo = new AppointmentsRepository();
-      await apptRepo.create(newAppointment);
-    } catch (e) {
-      console.error('[BookingService] Failed to persist appointment to Supabase:', e);
-      // Continue with db.json write for backward compatibility
-    }
+    // Persist to Supabase
+    await DatabaseService.appointments.create(newAppointment);
 
     // Persist "Slot locked" timeline event to Supabase with appointment reference
     try {
@@ -174,67 +169,51 @@ export class BookingService {
       console.error('[BookingService] Failed to persist slot lock timeline event:', e);
     }
 
-    // Legacy write: persist to db.json for scheduling engine and other legacy consumers
-    freshDb.appointments.push(newAppointment);
-    await DatabaseService.saveContext(freshDb);
-
     return { success: true, appointment: newAppointment, reservationToken, bookingReference };
   }
 
   static async updateStatus(id: string, status: AppointmentStatus, adminName: string = "Admin"): Promise<boolean> {
-    const db = await DatabaseService.getContext();
-    const index = db.appointments.findIndex(a => a.id === id);
-    if (index === -1) return false;
+    const appt = await DatabaseService.appointments.findById(id);
+    if (!appt) return false;
 
     // Consultation Lock enforcement: Cannot mark future appointments as Completed
     if (status === 'Completed' || status === 'Consultation Completed') {
-      if (!this.isConsultationEditable(db.appointments[index].date)) {
+      if (!this.isConsultationEditable(appt.date)) {
         return false; // Silently fail or could throw error
       }
     }
 
-    db.appointments[index].status = status;
-    if (status === 'Completed' || status === 'Consultation Completed') {
-      db.appointments[index].completedAt = new Date().toISOString();
-    }
+    const completedAt = (status === 'Completed' || status === 'Consultation Completed') ? new Date().toISOString() : appt.completedAt;
 
-    if (!db.appointments[index].timeline) db.appointments[index].timeline = [];
-    db.appointments[index].timeline!.push({
-      timestamp: new Date().toISOString(),
-      action: `Status marked as ${status}`,
-      author: adminName
+    await DatabaseService.appointments.update(id, {
+      status,
+      completedAt
     });
 
-    await DatabaseService.saveContext(db);
+    if (appt.patientId) {
+      let timelineText = `Status marked as ${status}`;
+      if (status === 'No Show') timelineText = 'Appointment marked as No Show';
+      await PatientService.addTimelineEvent(appt.patientId, timelineText, adminName, id);
+    }
+
     return true;
   }
 
   static async deleteAppointment(id: string): Promise<boolean> {
-    const db = await DatabaseService.getContext();
-    const initialLength = db.appointments.length;
+    const apptToDelete = await DatabaseService.appointments.findById(id);
+    if (!apptToDelete) return false;
     
-    // Find the appointment to get its patientId before deleting
-    const apptToDelete = db.appointments.find(a => a.id === id);
+    await DatabaseService.appointments.delete(id);
     
-    db.appointments = db.appointments.filter(a => a.id !== id);
-    if (db.appointments.length < initialLength) {
-      // Log deletion to patient timeline
-      if (apptToDelete && apptToDelete.patientId) {
-        const patientIndex = db.patients.findIndex(p => p.id === apptToDelete.patientId);
-        if (patientIndex !== -1) {
-          if (!db.patients[patientIndex].timeline) db.patients[patientIndex].timeline = [];
-          db.patients[patientIndex].timeline.push({
-            timestamp: new Date().toISOString(),
-            action: `Appointment ${id.substring(0,8)} was permanently deleted.`,
-            author: "System"
-          });
-        }
-      }
-      
-      await DatabaseService.saveContext(db);
-      return true;
+    if (apptToDelete.patientId) {
+      await PatientService.addTimelineEvent(
+        apptToDelete.patientId, 
+        `Appointment ${id.substring(0,8)} was permanently deleted.`, 
+        "System"
+      );
     }
-    return false;
+    
+    return true;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -246,19 +225,15 @@ export class BookingService {
   static async addInternalNote(id: string, notes: string, adminName: string = "Admin"): Promise<boolean> {
     // Sanitize
     const sanitizedNotes = notes.trim();
-    const db = await DatabaseService.getContext();
-    const index = db.appointments.findIndex(a => a.id === id);
-    if (index === -1) return false;
+    const appt = await DatabaseService.appointments.findById(id);
+    if (!appt) return false;
 
-    db.appointments[index].internalNotes = sanitizedNotes;
-    if (!db.appointments[index].timeline) db.appointments[index].timeline = [];
-    db.appointments[index].timeline!.push({
-      timestamp: new Date().toISOString(),
-      action: "Internal notes updated",
-      author: adminName
-    });
+    await DatabaseService.appointments.update(id, { internalNotes: sanitizedNotes });
 
-    await DatabaseService.saveContext(db);
+    if (appt.patientId) {
+      await PatientService.addTimelineEvent(appt.patientId, "Internal notes updated", adminName, id);
+    }
+
     return true;
   }
 
@@ -269,22 +244,22 @@ export class BookingService {
     newBlockEndTime: string,
     adminName: string = "Admin"
   ) {
-    const db = await DatabaseService.getContext();
-    const index = db.appointments.findIndex(a => a.id === appointmentId);
-    if (index === -1) throw new Error("Appointment not found");
+    const appt = await DatabaseService.appointments.findById(appointmentId);
+    if (!appt) throw new Error("Appointment not found");
 
-    const slots = generateSlotsForDate(newDate, db);
+    const context = await this.buildSchedulingContext();
+    const slots = generateSlotsForDate(newDate, context);
     const targetBlock = slots.find(s => s.startTime === newBlockStartTime && s.endTime === newBlockEndTime);
     
     if (!targetBlock || targetBlock.status === 'FULL' || targetBlock.status === 'UNAVAILABLE') {
       return { success: false, error: "Target slot is full or unavailable." };
     }
 
-    const duration = db.settings.consultationDuration;
+    const duration = context.settings.consultationDuration;
     const blockStartMins = timeToMins(newBlockStartTime);
     const capacity = Math.floor(60 / duration);
     
-    const existingAppointments = db.appointments.filter(
+    const existingAppointments = context.appointments.filter(
       a => a.date === newDate && a.status !== 'Cancelled' && a.id !== appointmentId
     );
 
@@ -307,18 +282,174 @@ export class BookingService {
     const assignedStartTime = minsToTime(assignedStartMins);
     const assignedEndTime = minsToTime(assignedStartMins + duration);
 
-    db.appointments[index].date = newDate;
-    db.appointments[index].startTime = assignedStartTime;
-    db.appointments[index].endTime = assignedEndTime;
-
-    if (!db.appointments[index].timeline) db.appointments[index].timeline = [];
-    db.appointments[index].timeline!.push({
-      timestamp: new Date().toISOString(),
-      action: `Rescheduled to ${newDate} at ${assignedStartTime}`,
-      author: adminName
+    await DatabaseService.appointments.update(appointmentId, {
+      date: newDate,
+      startTime: assignedStartTime,
+      endTime: assignedEndTime,
+      status: 'Rescheduled'
     });
 
-    await DatabaseService.saveContext(db);
+    if (appt.patientId) {
+      await PatientService.addTimelineEvent(
+        appt.patientId, 
+        "Appointment Rescheduled", 
+        adminName, 
+        appointmentId
+      );
+    }
+
     return { success: true };
+  }
+
+  static async verifyPayment(appointmentId: string, reservationToken: string, status: 'success' | 'failure' = 'success') {
+    const appt = await DatabaseService.appointments.findById(appointmentId);
+    if (!appt) return { success: false, error: "Appointment not found." };
+    
+    if (appt.reservationToken !== reservationToken) {
+      return { success: false, error: "Unauthorized." };
+    }
+
+    if (appt.status === 'Expired') {
+      return { success: false, error: "Reservation has expired." };
+    }
+
+    if (status === 'success') {
+      const transactionId = crypto.randomUUID();
+      const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      let invoice = await DatabaseService.invoices.findByAppointment(appointmentId);
+      if (!invoice) {
+        invoice = await DatabaseService.invoices.create({
+          id: crypto.randomUUID(),
+          patientId: appt.patientId,
+          appointmentId: appt.id,
+          status: 'Paid',
+          basePrice: appt.packagePrice || 0,
+          clinicalComplexityCharge: 0,
+          additionalServicesCharge: 0,
+          consultationCredit: 0,
+          finalTotal: appt.packagePrice || 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        } as any);
+      } else {
+        await DatabaseService.invoices.update(invoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
+      }
+
+      await DatabaseService.appointments.update(appointmentId, { 
+        paymentStatus: 'Paid',
+        status: 'Booked',
+        transactionId,
+        receiptNumber,
+        invoiceNumber: invoice.id
+      });
+
+      await DatabaseService.payments.create({
+        id: transactionId,
+        appointment_id: appt.id,
+        patient_id: appt.patientId,
+        gateway: 'mock_gateway',
+        gateway_transaction_id: transactionId,
+        currency: 'INR',
+        amount: appt.packagePrice || 0,
+        payment_status: 'Paid',
+        payment_method: 'Card',
+        paid_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      } as any);
+
+      await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
+      await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
+      
+      const { AuditService } = await import('./AuditService');
+      await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
+    } else {
+      await DatabaseService.appointments.updatePaymentStatus(appointmentId, 'Failed');
+      await PatientService.addTimelineEvent(appt.patientId, 'Payment failed via webhook', 'System', appointmentId);
+      
+      const { AuditService } = await import('./AuditService');
+      await AuditService.log('Payment Failed', 'Appointment', appointmentId, 'System Webhook');
+    }
+    
+    return { success: true };
+  }
+
+  static async updatePaymentStatus(id: string, paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded'): Promise<boolean> {
+    const appointment = await DatabaseService.appointments.findById(id);
+    if (!appointment) return false;
+
+    await DatabaseService.appointments.updatePaymentStatus(id, paymentStatus);
+    
+    if (appointment.patientId) {
+      await PatientService.addTimelineEvent(
+        appointment.patientId, 
+        `Payment status for ${appointment.packageName || 'Package'} marked as ${paymentStatus}`, 
+        "System / Admin"
+      );
+    }
+
+    const { AuditService } = await import('./AuditService');
+    await AuditService.log(`Payment Status Updated to ${paymentStatus}`, 'Appointment', id, 'Admin');
+
+    return true;
+  }
+
+  static async createManualPayment(patientId: string, packageName: string, packagePrice: number): Promise<boolean> {
+    const newAppointment = {
+      id: crypto.randomUUID(),
+      patientId,
+      date: new Date().toISOString().split('T')[0],
+      startTime: "00:00",
+      endTime: "00:00",
+      status: "Completed" as AppointmentStatus,
+      packageName,
+      packagePrice,
+      paymentStatus: "Paid",
+      invoiceNumber: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    
+    await DatabaseService.appointments.create(newAppointment as any);
+
+    await PatientService.addTimelineEvent(
+      patientId, 
+      `Manual payment of ₹${packagePrice} recorded for ${packageName}`, 
+      "System / Admin"
+    );
+
+    const { AuditService } = await import('./AuditService');
+    await AuditService.log(`Manual Payment Added (${packageName})`, 'Appointment', newAppointment.id, 'Admin');
+
+    return true;
+  }
+
+  static async getDashboardData() {
+    let appointments = await this.getAppointmentsWithPatients();
+    let patients = await PatientService.getAllPatients();
+    const settings = await SettingsService.getSettings();
+    const overrides = await DatabaseService.scheduleOverrides.listAll();
+    
+    let invoices = await DatabaseService.invoices.findAll();
+    let recommendations = await DatabaseService.recommendations.findAll();
+
+    if (!config.app.demoMode) {
+      appointments = appointments.filter(a => !a.isDemo);
+      patients = patients.filter(p => !p.isDemo);
+      
+      const demoPatientIds = new Set(patients.filter(p => p.isDemo).map(p => p.id));
+      
+      invoices = invoices.filter(i => !demoPatientIds.has(i.patientId));
+      recommendations = recommendations.filter(r => !demoPatientIds.has(r.patientId));
+    }
+
+    return {
+      appointments,
+      patients,
+      settings,
+      overrides,
+      invoices,
+      recommendations
+    };
   }
 }

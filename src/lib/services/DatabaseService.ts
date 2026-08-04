@@ -78,7 +78,7 @@ export class DatabaseService {
 
   /**
    * Reads the entire schema (Legacy JSON Flow)
-   * Future: Will be deprecated once all services migrate to calling Repositories directly.
+   * @deprecated Retained ONLY for legacy systems (e.g., BackupService). Booking Domain must not use this.
    */
   static async getContext(): Promise<DatabaseSchema> {
     const db = readDb(); // Currently maintaining functionality via db.json
@@ -113,7 +113,7 @@ export class DatabaseService {
 
   /**
    * Writes the entire schema (Legacy JSON Flow)
-   * Future: Will be deprecated. Write operations will be handled by specific Repositories.
+   * @deprecated Retained ONLY for legacy systems (e.g., BackupService). Booking Domain must not use this.
    */
   static async saveContext(data: DatabaseSchema): Promise<void> {
     writeDb(data);

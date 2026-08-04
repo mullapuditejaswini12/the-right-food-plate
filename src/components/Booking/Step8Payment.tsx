@@ -229,7 +229,7 @@ export default function Step8Payment() {
         <button
           onClick={handlePayment}
           disabled={isSubmitting}
-          className="px-8 py-3 bg-dark text-white rounded-full font-bold hover:bg-[#0B1221] transition-all flex items-center gap-2 shadow-lg hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-3 bg-dark text-white rounded-full font-bold hover:bg-[#0B1221] transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed min-w-[200px]"
         >
           {isSubmitting ? (
             <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Processing...</>

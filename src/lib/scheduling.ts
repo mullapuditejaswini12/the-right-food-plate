@@ -1,4 +1,10 @@
-import { readDb, DatabaseSchema } from './db';
+import { Appointment, ScheduleOverride, Settings } from './db';
+
+export interface SchedulingContext {
+  settings: Settings;
+  overrides: ScheduleOverride[];
+  appointments: Appointment[];
+}
 
 export interface GeneratedSlot {
   startTime: string; // HH:mm
@@ -32,14 +38,14 @@ export function minsToTime(mins: number): string {
  * Main Scheduling Engine Algorithm.
  * Dynamically computes all slots for a given date.
  */
-export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): GeneratedSlot[] {
+export function generateSlotsForDate(dateStr: string, context: SchedulingContext): GeneratedSlot[] {
 
   // dateStr is 'YYYY-MM-DD', which JavaScript parses as UTC midnight.
   // Therefore, we must use getUTCDay() to get the correct day of the week.
   const dateObj = new Date(dateStr);
   const dayOfWeek = dateObj.getUTCDay();
 
-  const daySettings = db.settings.workingDays[dayOfWeek];
+  const daySettings = context.settings.workingDays[dayOfWeek];
   
   // 1. Check if it's a non-working day
   if (!daySettings || !daySettings.enabled) {
@@ -47,7 +53,7 @@ export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): Gener
   }
 
   // 2. Check for Full Day, Holiday, or Vacation Overrides
-  const isOverridden = db.overrides.some(o => {
+  const isOverridden = context.overrides.some(o => {
     if (o.status && o.status !== 'Active') return false; // Ignore cancelled/completed overrides
     if ((o.type === 'SINGLE_DAY' || o.type === 'HOLIDAY') && o.startDate === dateStr) return true;
     if (o.type === 'VACATION' && o.endDate) {
@@ -65,14 +71,14 @@ export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): Gener
   const endMins = timeToMins(daySettings.endTime);
   const blockDuration = 60; // Public slots are always 60 minutes
   
-  const lunchStart = db.settings.lunchBreakEnabled ? timeToMins(db.settings.lunchStartTime) : -1;
-  const lunchEnd = db.settings.lunchBreakEnabled ? timeToMins(db.settings.lunchEndTime) : -1;
+  const lunchStart = context.settings.lunchBreakEnabled ? timeToMins(context.settings.lunchStartTime) : -1;
+  const lunchEnd = context.settings.lunchBreakEnabled ? timeToMins(context.settings.lunchEndTime) : -1;
 
-  const activeAppointments = db.appointments.filter(
+  const activeAppointments = context.appointments.filter(
     a => a.date === dateStr && a.status !== 'Cancelled'
   );
 
-  const blockedSlots = db.overrides.filter(
+  const blockedSlots = context.overrides.filter(
     o => o.type === 'SINGLE_SLOT' && o.startDate === dateStr && (!o.status || o.status === 'Active')
   );
 
@@ -86,7 +92,7 @@ export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): Gener
   
   // Calculate current minutes since midnight + the buffer
   const currentMinsPlusBuffer = isToday 
-    ? (now.getHours() * 60) + now.getMinutes() + (db.settings.bookingBufferMinutes || 30)
+    ? (now.getHours() * 60) + now.getMinutes() + (context.settings.bookingBufferMinutes || 30)
     : -1;
 
   const slots: GeneratedSlot[] = [];
@@ -111,7 +117,7 @@ export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): Gener
     }
 
     // Is it during lunch? (Exclude if the block overlaps lunch)
-    const crossesLunch = db.settings.lunchBreakEnabled && (
+    const crossesLunch = context.settings.lunchBreakEnabled && (
       (current >= lunchStart && current < lunchEnd) || 
       (current + blockDuration > lunchStart && current + blockDuration <= lunchEnd)
     );
@@ -150,7 +156,7 @@ export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): Gener
     }
 
     // Calculate Dynamic Capacity based on Consultation Duration
-    const totalCapacity = Math.floor(60 / db.settings.consultationDuration);
+    const totalCapacity = Math.floor(60 / context.settings.consultationDuration);
 
     // Calculate Bookings (count appointments whose start time falls within this hour block)
     const bookedCount = activeAppointments.filter(
@@ -180,8 +186,8 @@ export function generateSlotsForDate(dateStr: string, db: DatabaseSchema): Gener
 /**
  * Checks if a specific date has any available slots.
  */
-export function isDateAvailable(dateStr: string, db: DatabaseSchema): boolean {
-  const slots = generateSlotsForDate(dateStr, db);
+export function isDateAvailable(dateStr: string, context: SchedulingContext): boolean {
+  const slots = generateSlotsForDate(dateStr, context);
   return slots.some(s => s.status === 'AVAILABLE');
 }
 
@@ -189,7 +195,7 @@ export function isDateAvailable(dateStr: string, db: DatabaseSchema): boolean {
  * Returns month status for the calendar UI.
  * Returns map of date (YYYY-MM-DD) -> 'AVAILABLE' | 'PARTIAL' | 'FULL' | 'UNAVAILABLE' | 'HOLIDAY'
  */
-export function getMonthStatus(year: number, month: number, db: DatabaseSchema): Record<string, string> {
+export function getMonthStatus(year: number, month: number, context: SchedulingContext): Record<string, string> {
   const statusMap: Record<string, string> = {};
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -206,7 +212,7 @@ export function getMonthStatus(year: number, month: number, db: DatabaseSchema):
       continue;
     }
 
-    const slots = generateSlotsForDate(dateStr, db);
+    const slots = generateSlotsForDate(dateStr, context);
     
     if (slots.length === 0) {
       statusMap[dateStr] = 'HOLIDAY'; // Covers weekends off and Vacations/Single Day blocks

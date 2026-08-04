@@ -1,4 +1,5 @@
-import { readDb, writeDb, AuditLog } from "@/lib/db";
+import { AuditLog } from "@/lib/db";
+import { DatabaseService } from "./DatabaseService";
 
 export class AuditService {
   static async log(
@@ -7,13 +8,6 @@ export class AuditService {
     entityId: string,
     author: string = 'System'
   ) {
-    const db = readDb();
-    
-    // Ensure auditLogs array exists (for legacy DBs)
-    if (!db.auditLogs) {
-      db.auditLogs = [];
-    }
-
     const newLog: AuditLog = {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
@@ -23,13 +17,10 @@ export class AuditService {
       author
     };
 
-    db.auditLogs.push(newLog);
-    writeDb(db);
+    await DatabaseService.auditLogs.create(newLog);
   }
 
   static async getLogsForEntity(entityType: AuditLog['entityType'], entityId: string) {
-    const db = readDb();
-    if (!db.auditLogs) return [];
-    return db.auditLogs.filter(log => log.entityType === entityType && log.entityId === entityId);
+    return await DatabaseService.auditLogs.findByEntity(entityType, entityId);
   }
 }

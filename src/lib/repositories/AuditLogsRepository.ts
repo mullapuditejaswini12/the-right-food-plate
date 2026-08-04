@@ -24,7 +24,7 @@ export class AuditLogsRepository implements IAuditLogsRepository {
     };
   }
 
-  private mapToDb(log: AuditLog): AuditLogRow {
+  private mapToDb(log: AuditLog): Record<string, unknown> {
     return {
       id: log.id,
       timestamp: log.timestamp,
@@ -32,6 +32,10 @@ export class AuditLogsRepository implements IAuditLogsRepository {
       entity_type: log.entityType,
       entity_id: log.entityId,
       author: log.author,
+      // Supabase has strict NOT NULL constraints on these original columns
+      table_name: log.entityType,
+      record_id: log.entityId,
+      performed_by: log.author
     };
   }
 

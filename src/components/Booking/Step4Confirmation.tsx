@@ -265,7 +265,14 @@ export default function Step4Confirmation() {
           disabled={!termsAccepted || isSubmitting}
           className="px-8 py-3 bg-primary text-white rounded-full font-medium hover:bg-primary-dark transition-all flex items-center gap-2 shadow-lg hover:shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isSubmitting ? "Processing..." : "Proceed to Payment"} <i className="bi bi-arrow-right"></i>
+          {isSubmitting ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              Processing booking...
+            </>
+          ) : (
+            <>Proceed to Payment <i className="bi bi-arrow-right"></i></>
+          )}
         </button>
       </div>
     </motion.div>

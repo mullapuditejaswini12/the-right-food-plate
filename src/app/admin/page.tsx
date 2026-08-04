@@ -92,6 +92,7 @@ export default function AdminDashboard() {
   const getStatusBadge = (status: AppointmentStatus) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const styles: any = {
+      'Booked': 'bg-primary/10 text-primary border-primary/20',
       'Confirmed': 'bg-primary/10 text-primary border-primary/20',
       'Consultation Started': 'bg-blue-100 text-blue-700 border-blue-200',
       'Consultation Completed': 'bg-indigo-100 text-indigo-700 border-indigo-200',
@@ -110,15 +111,25 @@ export default function AdminDashboard() {
     );
   };
 
+  const getLocalDateStr = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   // Derived Data & Filtering
   const filteredAppointments = useMemo(() => {
     if (!data?.appointments) return [];
     
     let filtered = [...data.appointments];
-    const todayStr = new Date().toISOString().split('T')[0];
+
+    const today = new Date();
+    const todayStr = getLocalDateStr(today);
+    
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const tomorrowStr = getLocalDateStr(tomorrow);
 
     // Search
     if (searchTerm) {
@@ -187,12 +198,12 @@ export default function AdminDashboard() {
   }
 
   // Analytics Math
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr(new Date());
   const todaysAppointments = data.appointments.filter((a: Appointment) => a.date === today);
   const activePatientsCount = data.patients.filter((p: Patient) => p.status && ['Consultation Scheduled', 'Consultation Completed', 'Active Program', 'Follow-up Due'].includes(p.status)).length;
   const noShowCount = data.appointments.filter((a: Appointment) => a.status === 'No Show').length;
   const completedCount = data.appointments.filter((a: Appointment) => a.status === 'Completed').length;
-  const upcomingCount = data.appointments.filter((a: Appointment) => a.date > today && a.status !== 'Cancelled').length;
+  const upcomingCount = data.appointments.filter((a: Appointment) => ['Booked', 'Confirmed'].includes(a.status)).length;
   const cancelledCount = data.appointments.filter((a: Appointment) => a.status === 'Cancelled').length;
   const rescheduledCount = data.appointments.filter((a: Appointment) => a.status === 'Rescheduled').length;
   const followUpsDueCount = data.appointments.filter((a: Appointment) => a.status === 'Follow-up Scheduled').length;
@@ -236,7 +247,7 @@ export default function AdminDashboard() {
           <h4 className="text-xs text-text-muted font-bold tracking-wide uppercase mb-1">Today&apos;s Appointments</h4>
           <p className="text-2xl font-bold text-dark font-[var(--font-heading)]">{todaysAppointments.length}</p>
         </div>
-        <div onClick={() => { setFilterDate("All"); setFilterStatus("Confirmed"); }} className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_15px_rgb(0,0,0,0.03)] cursor-pointer hover:border-primary/30 transition-colors">
+        <div onClick={() => { setFilterDate("All"); setFilterStatus("Booked"); }} className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_15px_rgb(0,0,0,0.03)] cursor-pointer hover:border-primary/30 transition-colors">
           <h4 className="text-xs text-text-muted font-bold tracking-wide uppercase mb-1">Upcoming</h4>
           <p className="text-2xl font-bold text-dark font-[var(--font-heading)]">{upcomingCount}</p>
         </div>
@@ -278,9 +289,9 @@ export default function AdminDashboard() {
           <h4 className="text-xs text-text-muted font-bold tracking-wide uppercase mb-1">Rescheduled</h4>
           <p className="text-2xl font-bold text-gray-600 font-[var(--font-heading)]">{rescheduledCount}</p>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_15px_rgb(0,0,0,0.03)]">
-          <h4 className="text-xs text-text-muted font-bold tracking-wide uppercase mb-1">Total Patients</h4>
-          <p className="text-2xl font-bold text-dark font-[var(--font-heading)]">{data.patients.length}</p>
+        <div onClick={() => { setFilterDate("All"); setFilterStatus("All"); setSearchTerm(""); }} className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_15px_rgb(0,0,0,0.03)] cursor-pointer hover:border-primary/30 transition-colors">
+          <h4 className="text-xs text-text-muted font-bold tracking-wide uppercase mb-1">Total Appointments</h4>
+          <p className="text-2xl font-bold text-dark font-[var(--font-heading)]">{data.appointments.length}</p>
         </div>
       </div>
 
@@ -302,6 +313,7 @@ export default function AdminDashboard() {
             </div>
             <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="py-2 px-3 rounded-xl border border-gray-200 text-sm outline-none bg-white max-w-[160px]">
               <option value="All">All Status</option>
+              <option value="Booked">Booked</option>
               <option value="Confirmed">Confirmed</option>
               <option value="Consultation Started">Consultation Started</option>
               <option value="Consultation Completed">Consultation Completed</option>
@@ -415,6 +427,11 @@ export default function AdminDashboard() {
                               <button onClick={() => handleStatusChange(app.id, "Completed")} className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors" title="Mark Completed">
                                 <i className="bi bi-check2-all text-lg"></i>
                               </button>
+                              {app.status !== 'No Show' && (
+                                <button onClick={() => handleStatusChange(app.id, "No Show")} className="w-9 h-9 rounded-xl bg-gray-50 text-gray-600 hover:bg-gray-100 flex items-center justify-center transition-colors ml-1" title="Mark No Show">
+                                  <i className="bi bi-person-x text-lg"></i>
+                                </button>
+                              )}
                             </>
                           )}
                           
