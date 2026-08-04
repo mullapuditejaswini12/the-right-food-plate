@@ -1,4 +1,4 @@
-import { Patient, generateId, Measurement, LabReport, DietPlan, ConsultationNote, Recommendation, Invoice } from '../db';
+import { Patient, Measurement, LabReport, DietPlan, ConsultationNote, Recommendation, Invoice } from '../db';
 import { PatientsRepository } from '../repositories/PatientsRepository';
 import { TimelineRepository } from '../repositories/TimelineRepository';
 import { MeasurementsRepository } from '../repositories/MeasurementsRepository';
@@ -182,7 +182,7 @@ export class PatientService {
   ): Promise<string> {
     const newPatient: Patient = {
       ...patientData,
-      id: generateId('PAT'),
+      id: crypto.randomUUID(),
       fullName: sanitizedName,
       email: sanitizedEmail,
       createdAt: new Date().toISOString(),
@@ -234,12 +234,13 @@ export class PatientService {
   // DISCRETE PATIENT SERVICE OPERATIONS (STEP 6)
   // ==========================================
 
-  static async addTimelineEvent(patientId: string, action: string, author: string = 'System'): Promise<boolean> {
+  static async addTimelineEvent(patientId: string, action: string, author: string = 'System', appointmentId?: string): Promise<boolean> {
     try {
       await this.timelineRepo.create(patientId, {
         timestamp: new Date().toISOString(),
         action,
-        author
+        author,
+        appointmentId
       });
       return true;
     } catch (e) {
@@ -347,7 +348,7 @@ export class PatientService {
 
   static async createRecommendation(patientId: string, packageId: string, appointmentId?: string): Promise<Recommendation> {
     const rec: Recommendation = {
-      id: generateId('REC'),
+      id: crypto.randomUUID(),
       patientId,
       packageId,
       appointmentId,
@@ -376,7 +377,7 @@ export class PatientService {
   ): Promise<Invoice> {
     const finalTotal = Math.max(0, basePrice + clinicalComplexityCharge + additionalServicesCharge - consultationCredit);
     const invoice: Invoice = {
-      id: generateId('INV'),
+      id: crypto.randomUUID(),
       patientId,
       appointmentId,
       status: 'Generated',

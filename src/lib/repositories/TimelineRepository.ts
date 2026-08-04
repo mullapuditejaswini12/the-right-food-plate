@@ -42,6 +42,7 @@ export class TimelineRepository implements ITimelineRepository {
       .from('timeline_events')
       .insert({
         patient_id: patientId,
+        appointment_id: event.appointmentId || null,
         timestamp: event.timestamp,
         action: event.action,
         author: event.author,

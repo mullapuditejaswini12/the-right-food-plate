@@ -217,7 +217,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
             <div className="border-t border-gray-100 mt-6 pt-6 space-y-4">
               <div>
                 <div className="text-[10px] uppercase font-bold text-text-muted tracking-wider mb-1">Primary Concern</div>
-                <div className="text-sm font-medium text-dark bg-gray-50 p-3 rounded-xl border border-gray-100">{patient.concern || patient.medicalCondition || 'Not specified'}</div>
+                <div className="text-sm font-medium text-dark bg-gray-50 p-3 rounded-xl border border-gray-100">{patient.concern || (patient.goals?.length ? patient.goals.join(', ') : null) || patient.medicalCondition || 'Not specified'}</div>
               </div>
               
               <div>

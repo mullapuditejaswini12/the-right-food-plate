@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AppointmentStatus, Patient, ScheduleOverride, Settings, readDb, writeDb, generateId, Appointment, Invoice } from "@/lib/db";
+import { AppointmentStatus, Patient, ScheduleOverride, Settings, readDb, writeDb, Appointment, Invoice } from "@/lib/db";
 import { generateSlotsForDate as fetchEngineAvailability, getMonthStatus as getEngineMonthStatus, GeneratedSlot } from "@/lib/scheduling";
 import { BookingService } from "@/lib/services/BookingService";
 import { PatientService } from "@/lib/services/PatientService";
+import { AppointmentsRepository } from "@/lib/repositories/AppointmentsRepository";
+import { InvoicesRepository } from "@/lib/repositories/InvoicesRepository";
+import { PaymentsRepository } from "@/lib/repositories/PaymentsRepository";
 import { AvailabilityService } from "@/lib/services/AvailabilityService";
 import { SettingsService } from "@/lib/services/SettingsService";
 import { PaymentAdapter } from "@/lib/services/PaymentAdapter";
@@ -96,7 +99,7 @@ export async function verifyPaymentWebhook(appointmentId: string, reservationTok
       appt.paymentStatus = 'Paid';
       appt.status = 'Booked';
       
-      const transactionId = generateId('TXN');
+      const transactionId = crypto.randomUUID();
       const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
       
       appt.transactionId = transactionId;
@@ -107,7 +110,7 @@ export async function verifyPaymentWebhook(appointmentId: string, reservationTok
       let invoice = db.invoices.find((i: Invoice) => i.appointmentId === appointmentId);
       if (!invoice) {
         invoice = {
-          id: generateId('INV'),
+          id: crypto.randomUUID(),
           patientId: appt.patientId,
           appointmentId: appt.id,
           status: 'Paid',
@@ -134,6 +137,50 @@ export async function verifyPaymentWebhook(appointmentId: string, reservationTok
         author: 'System'
       });
       
+      // Dual-write Supabase updates
+      try {
+        const apptRepo = new AppointmentsRepository();
+        await apptRepo.update(appointmentId, { 
+          paymentStatus: 'Paid',
+          status: 'Booked',
+          transactionId,
+          receiptNumber,
+          invoiceNumber: invoice.id
+        });
+
+        const invoiceRepo = new InvoicesRepository();
+        // Check if invoice exists in Supabase first
+        const existingInvoice = await invoiceRepo.findByAppointment(appointmentId);
+        if (existingInvoice) {
+           await invoiceRepo.update(existingInvoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
+        } else {
+           await invoiceRepo.create(invoice as Invoice);
+        }
+
+        // Persist Payment to Supabase
+        const paymentRepo = new PaymentsRepository();
+        await paymentRepo.create({
+          id: transactionId,
+          appointment_id: appt.id,
+          patient_id: appt.patientId,
+          gateway: 'mock_gateway',
+          gateway_transaction_id: transactionId,
+          currency: 'INR',
+          amount: appt.packagePrice || 0,
+          payment_status: 'Paid',
+          payment_method: 'Card', // Assumption based on mock
+          paid_at: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+        // Persist Timeline events to Supabase
+        await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
+        await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
+      } catch (e) {
+        console.error('[verifyPaymentWebhook] Failed to persist updates to Supabase:', e);
+      }
+      
       await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
     } else {
       appt.paymentStatus = 'Failed';
@@ -143,6 +190,16 @@ export async function verifyPaymentWebhook(appointmentId: string, reservationTok
         action: 'Payment failed via webhook',
         author: 'System'
       });
+      
+      // Dual-write Supabase updates
+      try {
+        const apptRepo = new AppointmentsRepository();
+        await apptRepo.updatePaymentStatus(appointmentId, 'Failed');
+        await PatientService.addTimelineEvent(appt.patientId, 'Payment failed via webhook', 'System', appointmentId);
+      } catch (e) {
+        console.error('[verifyPaymentWebhook] Failed to persist payment failure to Supabase:', e);
+      }
+      
       await AuditService.log('Payment Failed', 'Appointment', appointmentId, 'System Webhook');
     }
     
@@ -298,7 +355,7 @@ export async function addManualPaymentAction(patientId: string, packageName: str
   const db = readDb();
   
   const newAppointment: Appointment = {
-    id: generateId('APT'),
+    id: crypto.randomUUID(),
     patientId,
     date: new Date().toISOString().split('T')[0],
     startTime: "00:00",
@@ -307,7 +364,7 @@ export async function addManualPaymentAction(patientId: string, packageName: str
     packageName,
     packagePrice,
     paymentStatus: "Paid",
-    invoiceNumber: generateId('INV'),
+    invoiceNumber: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     timeline: [{
       timestamp: new Date().toISOString(),
@@ -499,7 +556,7 @@ export async function submitIntakeFormAction(payload: Partial<Patient> & { patie
     
     // Add new Measurement record
     await PatientService.addMeasurement({
-      id: generateId('MSR'),
+      id: crypto.randomUUID(),
       date: new Date().toISOString(),
       patientId,
       appointmentId: payload.appointmentId,

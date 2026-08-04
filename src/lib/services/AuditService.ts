@@ -1,4 +1,4 @@
-import { readDb, writeDb, AuditLog, generateId } from "@/lib/db";
+import { readDb, writeDb, AuditLog } from "@/lib/db";
 
 export class AuditService {
   static async log(
@@ -15,7 +15,7 @@ export class AuditService {
     }
 
     const newLog: AuditLog = {
-      id: generateId('AUDIT'),
+      id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       action,
       entityType,

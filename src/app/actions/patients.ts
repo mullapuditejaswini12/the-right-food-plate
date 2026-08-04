@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { PatientService } from "@/lib/services/PatientService";
-import { Measurement, LabReport, DietPlan, ConsultationNote, generateId } from "@/lib/db";
+import { Measurement, LabReport, DietPlan, ConsultationNote } from "@/lib/db";
 
 export async function fetchPatientData(id: string) {
   try {
@@ -53,7 +53,7 @@ export async function addTimelineEventAction(patientId: string, actionDesc: stri
 export async function addMeasurementAction(patientId: string, measurement: Omit<Measurement, 'id'>, appointmentId?: string) {
   const newMeasurement: Measurement = {
     ...measurement,
-    id: generateId('MSR'),
+    id: crypto.randomUUID(),
     appointmentId: appointmentId || undefined,
     patientId: patientId, // Added for backend relation if needed by Measurement model implicitly
   };
@@ -83,7 +83,7 @@ export async function deleteMeasurementAction(patientId: string, measurementId: 
 export async function addLabReportAction(patientId: string, report: Omit<LabReport, 'id'>, appointmentId?: string) {
   const newReport: LabReport = {
     ...report,
-    id: generateId('LAB'),
+    id: crypto.randomUUID(),
     appointmentId: appointmentId || undefined,
   };
 
@@ -112,7 +112,7 @@ export async function deleteLabReportAction(patientId: string, reportId: string)
 export async function addDietPlanAction(patientId: string, plan: Omit<DietPlan, 'id' | 'createdAt'>, appointmentId?: string) {
   const newPlan: DietPlan = {
     ...plan,
-    id: generateId('PLN'),
+    id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     appointmentId: appointmentId || undefined,
   };
@@ -151,7 +151,7 @@ export async function deleteDietPlanAction(patientId: string, planId: string) {
 export async function addConsultationNoteAction(patientId: string, note: Omit<ConsultationNote, 'id' | 'date'>, appointmentId?: string) {
   const newNote: ConsultationNote = {
     ...note,
-    id: generateId('NOT'),
+    id: crypto.randomUUID(),
     date: new Date().toISOString(),
     appointmentId: appointmentId || undefined,
   };

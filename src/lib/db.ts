@@ -134,6 +134,7 @@ export interface TimelineEvent {
   timestamp: string;
   action: string;
   author: string;
+  appointmentId?: string;
 }
 
 export interface Appointment {
@@ -326,9 +327,7 @@ export function writeDb(data: DatabaseSchema) {
 // DB Helper Functions
 // ==========================================
 
-export function generateId(prefix: string) {
-  return `${prefix}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-}
+
 
 // Legacy upsertPatient and deleteAppointment functions removed in Sprint 2.5.3.
 // Use PatientService.upsertPatient() and BookingService.deleteAppointment() instead.

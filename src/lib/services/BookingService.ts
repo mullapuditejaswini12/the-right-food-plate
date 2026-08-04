@@ -1,7 +1,8 @@
-import { Appointment, generateId, AppointmentStatus, Patient } from '../db';
+import { Appointment, AppointmentStatus, Patient } from '../db';
 import { DatabaseService } from './DatabaseService';
 import { config } from '../config';
 import { PatientService } from './PatientService';
+import { AppointmentsRepository } from '../repositories/AppointmentsRepository';
 import { generateSlotsForDate, timeToMins, minsToTime } from '../scheduling';
 
 export class BookingService {
@@ -50,8 +51,13 @@ export class BookingService {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static async getAppointmentsWithPatients(): Promise<any[]> {
     const db = await DatabaseService.getContext();
+    
+    // Resolve patients from Supabase (fully migrated) instead of db.json
+    const allPatients = await PatientService.getAllPatients();
+    const patientMap = new Map(allPatients.map(p => [p.id, p]));
+    
     return db.appointments.map(app => {
-      const p = db.patients.find(p => p.id === app.patientId);
+      const p = patientMap.get(app.patientId);
       return { ...app, patient: p };
     }).sort((a, b) => new Date(`${b.date}T${b.startTime}`).getTime() - new Date(`${a.date}T${a.startTime}`).getTime());
   }
@@ -115,13 +121,14 @@ export class BookingService {
     // Reload DB context to include newly created/updated patient
     const freshDb = await DatabaseService.getContext();
 
-    const patientExists = freshDb.patients.some(p => p.id === patientId);
-    if (!patientExists) {
-      return { success: false, error: "Patient record could not be found or created. Booking failed." };
+    // Cross-verify patient exists via the fully migrated service (not db.json)
+    const patientRecord = await PatientService.getPatientById(patientId);
+    if (!patientRecord) {
+      throw new Error(`Critical Error: Patient record ${patientId} could not be resolved from Supabase.`);
     }
 
     // Generate specific reference and token
-    const reservationToken = `res_${generateId('tkn')}`;
+    const reservationToken = `res_${crypto.randomUUID()}`;
     const bookingReference = `TRFP-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
     const lockMinutes = config.business.slotReservationMinutes || 15;
@@ -129,7 +136,7 @@ export class BookingService {
     lockedUntilDate.setMinutes(lockedUntilDate.getMinutes() + lockMinutes);
 
     const newAppointment: Appointment = {
-      id: generateId('APT'),
+      id: crypto.randomUUID(),
       patientId,
       date: dateStr,
       startTime: assignedStartTime,
@@ -151,6 +158,23 @@ export class BookingService {
       invoiceStatus: 'Pending'
     };
 
+    // Dual-write: persist to Supabase via repository
+    try {
+      const apptRepo = new AppointmentsRepository();
+      await apptRepo.create(newAppointment);
+    } catch (e) {
+      console.error('[BookingService] Failed to persist appointment to Supabase:', e);
+      // Continue with db.json write for backward compatibility
+    }
+
+    // Persist "Slot locked" timeline event to Supabase with appointment reference
+    try {
+      await PatientService.addTimelineEvent(patientId, 'Slot locked for payment', 'System', newAppointment.id);
+    } catch (e) {
+      console.error('[BookingService] Failed to persist slot lock timeline event:', e);
+    }
+
+    // Legacy write: persist to db.json for scheduling engine and other legacy consumers
     freshDb.appointments.push(newAppointment);
     await DatabaseService.saveContext(freshDb);
 

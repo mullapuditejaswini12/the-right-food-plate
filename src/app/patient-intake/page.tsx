@@ -2,7 +2,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import IntakeForm from "@/components/IntakeForm";
 import Link from "next/link";
-import { readDb, Appointment, Patient } from "@/lib/db";
+import { BookingService } from "@/lib/services/BookingService";
+import { PatientService } from "@/lib/services/PatientService";
 
 export const metadata = {
   title: "Patient Intake Assessment | Dt. Tejaswini",
@@ -22,10 +23,9 @@ export default async function PatientIntakePage({ searchParams }: { searchParams
     );
   }
 
-  const db = await readDb();
-  const appt = db.appointments.find((a: Appointment) => a.id === apptId && a.reservationToken === token);
+  const appt = await BookingService.getAppointment(apptId);
   
-  if (!appt) {
+  if (!appt || appt.reservationToken !== token) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center text-center p-4">
         <h1 className="text-2xl font-bold text-dark mb-2">Unauthorized</h1>
@@ -35,7 +35,8 @@ export default async function PatientIntakePage({ searchParams }: { searchParams
     );
   }
 
-  const patient = db.patients.find((p: Patient) => p.id === appt.patientId);
+  // Resolve patient from Supabase (fully migrated)
+  const patient = await PatientService.getPatientById(appt.patientId);
   
   const prefillData = patient ? {
     patientId: patient.id,

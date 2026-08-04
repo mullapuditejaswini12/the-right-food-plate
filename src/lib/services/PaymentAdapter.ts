@@ -1,4 +1,4 @@
-import { generateId } from '../db';
+// No external dependencies for ID generation
 
 export class PaymentAdapter {
   
@@ -9,7 +9,7 @@ export class PaymentAdapter {
   static async createMockOrder(amount: number, currency: string = 'INR', reference: string) {
     await new Promise(res => setTimeout(res, 500)); // Network delay simulation
     return {
-      id: `order_mock_${generateId('ord').substring(0, 8)}`,
+      id: `order_mock_${crypto.randomUUID().substring(0, 8)}`,
       amount: amount * 100, // Razorpay uses paise
       currency,
       receipt: reference,
@@ -24,7 +24,7 @@ export class PaymentAdapter {
     // Artificial delay for UX
     await new Promise(res => setTimeout(res, 2000));
     return {
-      paymentId: `pay_mock_${generateId('pay').substring(0, 8)}`,
+      paymentId: `pay_mock_${crypto.randomUUID().substring(0, 8)}`,
       orderId,
       signature: 'mock_signature_valid',
       status: 'SUCCESS'

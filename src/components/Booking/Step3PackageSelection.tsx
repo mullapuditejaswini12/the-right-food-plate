@@ -36,7 +36,7 @@ export default function Step3PackageSelection() {
           </div>
         )}
         <div className="grid gap-4 max-w-xl mx-auto">
-          {config.business.packages.filter(p => p.id !== 'plan-personalized-diet').map((pkg) => {
+          {config.business.packages.filter(p => p.id !== '33333333-3333-3333-3333-333333333333').map((pkg) => {
             const isSelected = selectedPackage?.id === pkg.id;
             
             return (

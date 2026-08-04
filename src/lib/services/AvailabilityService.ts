@@ -1,4 +1,4 @@
-import { ScheduleOverride, generateId } from '../db';
+import { ScheduleOverride } from '../db';
 import { DatabaseService } from './DatabaseService';
 
 export class AvailabilityService {
@@ -10,7 +10,7 @@ export class AvailabilityService {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   static async addOverride(override: Omit<ScheduleOverride, 'id'>, adminName: string = "Admin"): Promise<boolean> {
     const newOverride = {
-      id: generateId('OVR'),
+      id: crypto.randomUUID(),
       ...override,
       createdAt: new Date().toISOString()
     };
