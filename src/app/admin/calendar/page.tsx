@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { fetchMonthStatus, fetchAvailability } from "@/app/actions/booking";
 import { GeneratedSlot } from "@/lib/scheduling";
+import { CalendarSkeleton } from "@/components/Admin/UI/Skeletons";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function MonthlyCalendar() {
@@ -70,9 +72,9 @@ export default function MonthlyCalendar() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-80px)] gap-6">
+    <div className="flex flex-col lg:flex-row h-auto lg:h-[calc(100vh-120px)] gap-6">
       {/* Calendar View */}
-      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className={`flex-1 flex flex-col bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden transition-all duration-300 ${selectedDate ? 'max-w-[70%]' : 'max-w-full'}`}>
+      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className={`flex-1 flex flex-col bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden transition-all duration-300 ${selectedDate ? 'lg:max-w-[70%]' : 'max-w-full'}`}>
         
         <div className="p-6 sm:px-8 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
           <div>
@@ -81,11 +83,11 @@ export default function MonthlyCalendar() {
           </div>
           
           <div className="flex items-center gap-4 bg-white px-4 py-2 rounded-2xl border border-gray-200 shadow-sm">
-            <button onClick={prevMonth} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors"><i className="bi bi-chevron-left"></i></button>
+            <button onClick={prevMonth} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none" aria-label="Previous month"><i className="bi bi-chevron-left"></i></button>
             <span className="font-bold text-dark min-w-[120px] text-center">
               {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </span>
-            <button onClick={nextMonth} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors"><i className="bi bi-chevron-right"></i></button>
+            <button onClick={nextMonth} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none" aria-label="Next month"><i className="bi bi-chevron-right"></i></button>
           </div>
         </div>
 
@@ -105,11 +107,9 @@ export default function MonthlyCalendar() {
           </div>
 
           {isLoading ? (
-            <div className="flex h-64 items-center justify-center">
-              <div className="w-8 h-8 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
-            </div>
+            <CalendarSkeleton />
           ) : (
-            <div className="grid grid-cols-7 gap-2 sm:gap-3 auto-rows-fr h-[60vh]">
+            <div className="grid grid-cols-7 gap-2 sm:gap-3 auto-rows-fr h-[60vh] lg:h-[60vh]">
               {blanks.map(b => (
                 <div key={`blank-${b}`} className="rounded-2xl border border-dashed border-gray-200 bg-gray-50/50"></div>
               ))}
@@ -143,7 +143,7 @@ export default function MonthlyCalendar() {
             initial={{ opacity: 0, x: 20 }} 
             animate={{ opacity: 1, x: 0 }} 
             exit={{ opacity: 0, x: 20 }}
-            className="w-[30%] bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col"
+            className="w-full lg:w-[30%] bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col h-[500px] lg:h-auto"
           >
             <div className="p-6 bg-gray-50/50 border-b border-gray-100 flex justify-between items-start">
               <div>
@@ -152,7 +152,7 @@ export default function MonthlyCalendar() {
                 </h3>
                 <p className="text-xs text-text-muted mt-1">Slot Availability Breakdown</p>
               </div>
-              <button onClick={() => setSelectedDate(null)} className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-text">
+              <button onClick={() => setSelectedDate(null)} className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-text active:scale-[0.95]" aria-label="Close sidebar">
                 <i className="bi bi-x-lg"></i>
               </button>
             </div>
@@ -161,7 +161,12 @@ export default function MonthlyCalendar() {
               {slotsLoading ? (
                  <div className="flex justify-center p-8"><div className="w-6 h-6 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div></div>
               ) : daySlots.length === 0 ? (
-                <p className="text-center text-sm text-text-light italic">No slots generated for this day.</p>
+                <EmptyState
+                  icon="bi-calendar-x"
+                  title="No Slots"
+                  description="No slots generated for this day."
+                  compact
+                />
               ) : (
                 daySlots.map((slot, i) => (
                   <div key={i} className={`p-4 rounded-2xl border ${slot.status === 'LUNCH' ? 'bg-gray-100 border-gray-200' : slot.status === 'UNAVAILABLE' ? 'bg-rose-50 border-rose-100' : 'bg-white border-gray-100 shadow-sm'}`}>

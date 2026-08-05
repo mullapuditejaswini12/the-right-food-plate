@@ -12,7 +12,7 @@ export default function TabAppointments({ appointments }: { appointments: Appoin
         <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] flex items-center gap-2">
           <i className="bi bi-calendar-check text-primary"></i> Appointments
         </h3>
-        <button className="px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all shadow-sm flex items-center gap-2">
+        <button className="px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all shadow-sm flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none">
           <i className="bi bi-plus-lg"></i> Book Appointment
         </button>
       </div>

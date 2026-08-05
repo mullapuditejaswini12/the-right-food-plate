@@ -72,7 +72,7 @@ export default function TabPayments({ patient, appointments, onUpdate }: { patie
               </div>
             </div>
             <div className="flex justify-end">
-              <button disabled={isSubmitting} type="submit" className="px-6 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-all disabled:opacity-50">
+              <button disabled={isSubmitting} type="submit" className="px-6 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-all disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none">
                 {isSubmitting ? 'Saving...' : 'Record Payment'}
               </button>
             </div>
@@ -133,9 +133,10 @@ export default function TabPayments({ patient, appointments, onUpdate }: { patie
                       onChange={(e) => handleStatusChange(p.id, e.target.value as 'Pending' | 'Paid' | 'Failed' | 'Refunded')}
                       disabled={updatingId === p.id}
                       className={`text-xs font-bold px-2 py-1 rounded outline-none cursor-pointer border
-                        ${(p.paymentStatus === 'Paid' || p.paymentStatus === 'Pending') 
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                          : 'bg-rose-50 text-rose-700 border-rose-200'}
+                        ${p.paymentStatus === 'Paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                          p.paymentStatus === 'Pending' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                          p.paymentStatus === 'Failed' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                          'bg-gray-50 text-gray-700 border-gray-200'}
                       `}
                     >
                       <option value="Paid">Paid</option>
@@ -145,7 +146,7 @@ export default function TabPayments({ patient, appointments, onUpdate }: { patie
                     </select>
                   </td>
                   <td className="px-4 py-4 text-right">
-                    <button className="text-primary hover:text-primary-dark transition-colors font-semibold text-xs flex items-center gap-1 justify-end w-full">
+                    <button className="text-primary hover:text-primary-dark transition-colors font-semibold text-xs flex items-center gap-1 justify-end w-full active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none">
                       <i className="bi bi-download"></i> PDF
                     </button>
                   </td>

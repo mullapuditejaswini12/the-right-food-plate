@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { Patient, Appointment, Settings, Invoice, Recommendation } from "@/lib/db";
 import { fetchDashboardData } from "@/app/actions/booking";
 import { generateInvoiceAction, withdrawRecommendationAction } from "@/app/actions/patients";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 
 export default function TabRecommendations({ patient, appointments }: { patient: Patient, appointments: Appointment[] }) {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -12,6 +14,7 @@ export default function TabRecommendations({ patient, appointments }: { patient:
   
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const { confirmDialog, showToast } = useAdminUI();
 
   // Form state
   const [selectedPackage, setSelectedPackage] = useState("plan-personalized-diet");
@@ -44,26 +47,40 @@ export default function TabRecommendations({ patient, appointments }: { patient:
   const finalTotal = Math.max(0, basePrice + complexityCharge + additionalServices - (settings?.consultationCreditEnabled ? consultationCredit : 0));
 
   const handleGenerate = async () => {
-    if (!confirm("Are you sure you want to generate an invoice for this recommendation?")) return;
-    setIsGenerating(true);
-    await generateInvoiceAction(
-      patient.id,
-      selectedPackage,
-      basePrice,
-      complexityCharge,
-      additionalServices,
-      settings?.consultationCreditEnabled ? consultationCredit : 0,
-      paidConsultations.length > 0 ? paidConsultations[0].id : undefined
-    );
-    await load();
-    setIsGenerating(false);
-    alert("Invoice Generated Successfully!");
+    const confirmed = await confirmDialog({
+      title: "Generate Invoice",
+      message: "Are you sure you want to generate an invoice for this recommendation?",
+      confirmText: "Generate",
+    });
+    if (confirmed) {
+      setIsGenerating(true);
+      await generateInvoiceAction(
+        patient.id,
+        selectedPackage,
+        basePrice,
+        complexityCharge,
+        additionalServices,
+        settings?.consultationCreditEnabled ? consultationCredit : 0,
+        paidConsultations.length > 0 ? paidConsultations[0].id : undefined
+      );
+      await load();
+      setIsGenerating(false);
+      showToast("Invoice Generated Successfully!", "success");
+    }
   };
 
   const handleWithdraw = async (recId: string, invId?: string) => {
-    if (!confirm("Withdraw this recommendation? Any associated Draft/Generated invoice will be cancelled.")) return;
-    await withdrawRecommendationAction(recId, invId);
-    await load();
+    const confirmed = await confirmDialog({
+      title: "Withdraw Recommendation",
+      message: "Withdraw this recommendation? Any associated Draft/Generated invoice will be cancelled.",
+      danger: true,
+      confirmText: "Withdraw",
+    });
+    if (confirmed) {
+      await withdrawRecommendationAction(recId, invId);
+      await load();
+      showToast("Recommendation withdrawn.", "success");
+    }
   };
 
   if (isLoading) return <div className="p-8 text-center text-text-muted">Loading pricing data...</div>;
@@ -73,7 +90,7 @@ export default function TabRecommendations({ patient, appointments }: { patient:
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         
         {/* Recommendation Builder */}
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
+        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
           <h3 className="text-lg font-bold text-dark mb-6 flex items-center gap-2">
             <i className="bi bi-magic text-amber-500"></i> Recommend Plan
           </h3>
@@ -108,7 +125,7 @@ export default function TabRecommendations({ patient, appointments }: { patient:
               <button 
                 onClick={handleGenerate}
                 disabled={isGenerating}
-                className="w-full py-4 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition-all disabled:opacity-50"
+                className="w-full py-4 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition-all disabled:opacity-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {isGenerating ? 'Generating...' : 'Generate Invoice'}
               </button>
@@ -167,9 +184,12 @@ export default function TabRecommendations({ patient, appointments }: { patient:
         <h3 className="text-lg font-bold text-dark mb-4">Recommendation & Invoice History</h3>
         
         {recommendations.length === 0 ? (
-          <div className="bg-gray-50 border border-gray-100 rounded-2xl p-8 text-center text-text-muted">
-            No recommendations generated yet.
-          </div>
+          <EmptyState
+            icon="bi-receipt"
+            title="No recommendations generated yet"
+            description="Use the builder above to recommend a plan and generate an invoice."
+            compact
+          />
         ) : (
           <div className="space-y-3">
             {recommendations.slice().reverse().map(rec => {
@@ -193,7 +213,7 @@ export default function TabRecommendations({ patient, appointments }: { patient:
                     {rec.status === 'Pending' && (
                       <button 
                         onClick={() => handleWithdraw(rec.id, inv?.id)}
-                        className="text-xs font-bold text-red-500 hover:text-red-700 underline"
+                        className="text-xs font-bold text-red-500 hover:text-red-700 underline active:scale-[0.95]"
                       >
                         Withdraw
                       </button>

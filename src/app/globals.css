@@ -19,9 +19,42 @@
   --glass-bg: rgba(255, 255, 255, 0.65);
   --glass-border: rgba(255, 255, 255, 0.3);
   --glass-shadow: 0 8px 32px rgba(16, 53, 36, 0.08);
+  /* Design Tokens - Radii */
   --radius: 24px;
-  --radius-sm: 16px;
-  --radius-xs: 12px;
+  --radius-lg: 32px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
+
+  /* Design Tokens - Shadows */
+  --shadow-card: 0 4px 24px rgba(16, 53, 36, 0.04);
+  --shadow-modal: 0 24px 64px rgba(16, 53, 36, 0.12);
+  --shadow-dropdown: 0 12px 32px rgba(16, 53, 36, 0.08);
+  --shadow-hover: 0 12px 40px rgba(30, 142, 90, 0.08);
+
+  /* Design Tokens - Z-Index Layers */
+  --z-sticky: 3000;
+  --z-dropdown: 4000;
+  --z-modal: 5000;
+  --z-toast: 10000;
+
+  /* Design Tokens - Status Colors */
+  --status-success: #2AAE6E;
+  --status-success-light: #E8F5EE;
+  --status-warning: #FFB84D;
+  --status-warning-light: #FFF8E6;
+  --status-error: #FF5A5F;
+  --status-error-light: #FFEDED;
+  --status-info: #3B82F6;
+  --status-info-light: #EBF3FF;
+
+  /* Design Tokens - Animation */
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-in-out: cubic-bezier(0.25, 0.1, 0.25, 1.0);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 300ms;
 }
 
 @theme inline {
@@ -44,6 +77,38 @@
   --color-black: #000000;
   --color-transparent: transparent;
   --color-current: currentColor;
+
+  /* Map Status Colors */
+  --color-success: var(--status-success);
+  --color-success-light: var(--status-success-light);
+  --color-warning: var(--status-warning);
+  --color-warning-light: var(--status-warning-light);
+  --color-error: var(--status-error);
+  --color-error-light: var(--status-error-light);
+  --color-info: var(--status-info);
+  --color-info-light: var(--status-info-light);
+
+  /* Map Shadows */
+  --shadow-card: var(--shadow-card);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-dropdown: var(--shadow-dropdown);
+  --shadow-hover: var(--shadow-hover);
+  --shadow-glass: var(--glass-shadow);
+
+  /* Map Z-Index */
+  --z-index-sticky: var(--z-sticky);
+  --z-index-dropdown: var(--z-dropdown);
+  --z-index-modal: var(--z-modal);
+  --z-index-toast: var(--z-toast);
+
+  /* Map Radii */
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius);
+
+  /* Map Typography */
   --font-heading: 'Plus Jakarta Sans', sans-serif;
   --font-body: 'Inter', sans-serif;
 }

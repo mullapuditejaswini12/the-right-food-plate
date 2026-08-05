@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Patient, ConsultationNote, Appointment } from "@/lib/db";
 import { addConsultationNoteAction, deleteConsultationNoteAction } from "@/app/actions/patients";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 
 export default function TabNotes({ patient, appointments = [], onUpdate }: { patient: Patient, appointments?: Appointment[], onUpdate?: () => void }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const { confirmDialog, showToast } = useAdminUI();
 
   const [summary, setSummary] = useState("");
   const [observations, setObservations] = useState("");
@@ -38,6 +41,7 @@ export default function TabNotes({ patient, appointments = [], onUpdate }: { pat
     await addConsultationNoteAction(patient.id, note, selectedAppointmentId || undefined);
     setIsAdding(false);
     setIsSubmitting(false);
+    showToast("Consultation note added successfully.", "success");
     if (onUpdate) onUpdate();
     
     // Reset
@@ -46,11 +50,18 @@ export default function TabNotes({ patient, appointments = [], onUpdate }: { pat
   };
 
   const handleDelete = async (noteId: string) => {
-    if (confirm("Are you sure you want to delete this consultation note?")) {
+    const confirmed = await confirmDialog({
+      title: "Delete Note",
+      message: "Are you sure you want to delete this note?",
+      danger: true,
+      confirmText: "Delete",
+    });
+    if (confirmed) {
       setDeletingId(noteId);
       await deleteConsultationNoteAction(patient.id, noteId);
       if (onUpdate) onUpdate();
       setDeletingId(null);
+      showToast("Note deleted.", "success");
     }
   };
 
@@ -65,7 +76,7 @@ export default function TabNotes({ patient, appointments = [], onUpdate }: { pat
         </h3>
         <button 
           onClick={() => setIsAdding(!isAdding)}
-          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
+          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           <i className={`bi ${isAdding ? 'bi-x-lg' : 'bi-plus-lg'}`}></i> {isAdding ? 'Cancel' : 'New Note'}
         </button>
@@ -134,7 +145,7 @@ export default function TabNotes({ patient, appointments = [], onUpdate }: { pat
             </div>
             
             <div className="flex justify-end">
-              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all disabled:opacity-50">
+              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-blue-300">
                 {isSubmitting ? 'Saving...' : 'Save Consultation Note'}
               </button>
             </div>
@@ -143,10 +154,12 @@ export default function TabNotes({ patient, appointments = [], onUpdate }: { pat
       </AnimatePresence>
 
       {notes.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 border border-dashed border-gray-200 rounded-2xl">
-          <i className="bi bi-journal-x text-4xl text-gray-300 mb-2 block"></i>
-          <p className="text-text-muted font-medium">No consultation notes yet.</p>
-        </div>
+        <EmptyState
+          icon="bi-journal-medical"
+          title="No consultation notes yet."
+          description="Click 'New Note' to add a consultation note."
+          action={{ label: 'New Note', onClick: () => setIsAdding(true) }}
+        />
       ) : (
         <div className="space-y-6">
           {notes.map(n => {
@@ -175,8 +188,9 @@ export default function TabNotes({ patient, appointments = [], onUpdate }: { pat
                   <button 
                     onClick={() => handleDelete(n.id)}
                     disabled={deletingId === n.id}
-                    className="w-8 h-8 rounded-full hover:bg-rose-100 flex items-center justify-center text-gray-400 hover:text-rose-500 transition-colors disabled:opacity-50"
+                    className="w-8 h-8 rounded-full hover:bg-rose-100 flex items-center justify-center text-gray-400 hover:text-rose-500 transition-colors disabled:opacity-50 active:scale-[0.95]"
                     title="Delete Note"
+                    aria-label="Delete Note"
                   >
                     <i className={`bi ${deletingId === n.id ? 'bi-hourglass-split' : 'bi-trash3'}`}></i>
                   </button>

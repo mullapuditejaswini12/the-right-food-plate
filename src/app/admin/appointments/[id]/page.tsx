@@ -13,6 +13,9 @@ import {
 } from "@/app/actions/booking";
 import { AppointmentStatus, Patient, TimelineEvent } from "@/lib/db";
 import { GeneratedSlot } from "@/lib/scheduling";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import StatusBadge from "@/components/Admin/UI/StatusBadge";
+import { AppointmentDetailSkeleton } from "@/components/Admin/UI/Skeletons";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 
@@ -24,6 +27,8 @@ export default function AppointmentDetailsPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  const { showToast, confirmDialog } = useAdminUI();
 
   // States
   const [internalNotes, setInternalNotes] = useState("");
@@ -68,7 +73,13 @@ export default function AppointmentDetailsPage() {
   };
 
   const handleDelete = async () => {
-    if (confirm("Are you sure you want to permanently delete this appointment?")) {
+    const confirmed = await confirmDialog({
+      title: "Delete Appointment",
+      message: "Are you sure you want to permanently delete this appointment?",
+      danger: true,
+      confirmText: "Delete",
+    });
+    if (confirmed) {
       const success = await deleteAppointmentAction(id);
       if (success) {
         router.push("/admin");
@@ -88,8 +99,9 @@ export default function AppointmentDetailsPage() {
     if (success) {
       setShowEditModal(false);
       loadData();
+      showToast("Patient details updated successfully.", "success");
     } else {
-      alert("Failed to save changes.");
+      showToast("Failed to save changes.", "error");
     }
   };
 
@@ -117,38 +129,16 @@ export default function AppointmentDetailsPage() {
     if (result.success) {
       setShowRescheduleModal(false);
       loadData();
+      showToast("Appointment rescheduled successfully.", "success");
     } else {
-      alert(result.error);
+      showToast(result.error || "An error occurred.", "error");
     }
   };
 
-  const getStatusBadge = (status: AppointmentStatus) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const styles: any = {
-      'Confirmed': 'bg-primary/10 text-primary border-primary/20',
-      'Consultation Started': 'bg-blue-100 text-blue-700 border-blue-200',
-      'Consultation Completed': 'bg-indigo-100 text-indigo-700 border-indigo-200',
-      'Diet Plan Uploaded': 'bg-purple-100 text-purple-700 border-purple-200',
-      'Diet Plan Delivered': 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-200',
-      'Follow-up Scheduled': 'bg-teal-100 text-teal-700 border-teal-200',
-      'Completed': 'bg-green-100 text-green-700 border-green-200',
-      'Cancelled': 'bg-rose-100 text-rose-700 border-rose-200',
-      'Rescheduled': 'bg-orange-100 text-orange-700 border-orange-200',
-      'No Show': 'bg-gray-100 text-gray-700 border-gray-200',
-    };
-    return (
-      <span className={`px-3 py-1 rounded-full text-xs font-bold border ${styles[status]}`}>
-        {status}
-      </span>
-    );
-  };
+
 
   if (isLoading || !data) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="w-8 h-8 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
+    return <AppointmentDetailSkeleton />;
   }
 
   const patient = data.patient;
@@ -164,7 +154,7 @@ export default function AppointmentDetailsPage() {
           </Link>
           <div className="flex items-center gap-4 mb-1">
             <h2 className="text-3xl font-bold font-[var(--font-heading)] text-dark">Appointment Details</h2>
-            {getStatusBadge(data.status)}
+            <StatusBadge status={data.status} size="md" />
           </div>
           <div className="flex flex-col gap-1 mt-2">
             <p className="text-text-light text-sm font-mono tracking-wide">ID: {data.id}</p>
@@ -179,15 +169,15 @@ export default function AppointmentDetailsPage() {
         <div className="flex flex-wrap gap-2">
           {data.status !== 'Completed' && data.status !== 'Cancelled' && (
             <>
-              <button onClick={() => handleStatusChange("Completed")} className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-bold hover:bg-blue-100 transition-colors border border-blue-100">Mark Completed</button>
-              <button onClick={() => setShowRescheduleModal(true)} className="px-4 py-2 bg-gray-100 text-dark rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors border border-gray-200">Reschedule</button>
-              <button onClick={() => handleStatusChange("Cancelled")} className="px-4 py-2 bg-yellow-50 text-yellow-600 rounded-xl text-sm font-bold hover:bg-yellow-100 transition-colors border border-yellow-100">Cancel</button>
+              <button onClick={() => handleStatusChange("Completed")} className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-bold hover:bg-blue-100 transition-colors border border-blue-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2">Mark Completed</button>
+              <button onClick={() => setShowRescheduleModal(true)} className="px-4 py-2 bg-gray-100 text-dark rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors border border-gray-200 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:ring-offset-2">Reschedule</button>
+              <button onClick={() => handleStatusChange("Cancelled")} className="px-4 py-2 bg-yellow-50 text-yellow-600 rounded-xl text-sm font-bold hover:bg-yellow-100 transition-colors border border-yellow-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-yellow-300 focus-visible:ring-offset-2">Cancel</button>
               {data.status !== 'No Show' && (
-                <button onClick={() => handleStatusChange("No Show")} className="px-4 py-2 bg-gray-50 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors border border-gray-100">No Show</button>
+                <button onClick={() => handleStatusChange("No Show")} className="px-4 py-2 bg-gray-50 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors border border-gray-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:ring-offset-2">No Show</button>
               )}
             </>
           )}
-          <button onClick={handleDelete} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl text-sm font-bold hover:bg-rose-100 transition-colors border border-rose-100">Delete</button>
+          <button onClick={handleDelete} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl text-sm font-bold hover:bg-rose-100 transition-colors border border-rose-100 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-rose-300 focus-visible:ring-offset-2">Delete</button>
         </div>
       </div>
 
@@ -197,10 +187,10 @@ export default function AppointmentDetailsPage() {
         <div className="lg:col-span-2 space-y-6">
           
           {/* Patient Card */}
-          <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <div className="flex justify-between items-center mb-6 border-b border-gray-50 pb-4">
               <h3 className="text-xl font-bold text-dark font-[var(--font-heading)]"><i className="bi bi-person-badge text-primary mr-2"></i> Patient Information</h3>
-              <button onClick={() => setShowEditModal(true)} className="text-primary hover:text-primary-dark text-sm font-bold flex items-center gap-1">
+              <button onClick={() => setShowEditModal(true)} className="text-primary hover:text-primary-dark text-sm font-bold flex items-center gap-1 active:scale-[0.97] p-1 rounded-md focus-visible:ring-2 focus-visible:ring-primary/50">
                 <i className="bi bi-pencil-square"></i> Edit
               </button>
             </div>
@@ -235,7 +225,7 @@ export default function AppointmentDetailsPage() {
           </div>
 
           {/* Schedule Card */}
-          <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6 border-b border-gray-50 pb-4">
               <i className="bi bi-calendar-event text-primary mr-2"></i> Scheduling Information
             </h3>
@@ -277,12 +267,10 @@ export default function AppointmentDetailsPage() {
           </div>
 
           {/* Billing & Package Card */}
-          <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <div className="flex justify-between items-center mb-6 border-b border-gray-50 pb-4">
               <h3 className="text-xl font-bold text-dark font-[var(--font-heading)]"><i className="bi bi-credit-card text-primary mr-2"></i> Billing & Package Details</h3>
-              <span className={`px-3 py-1 rounded-full text-xs font-bold border ${data.paymentStatus === 'Paid' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'}`}>
-                {data.paymentStatus || 'Pending'}
-              </span>
+              <StatusBadge status={data.paymentStatus || 'Pending'} size="md" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-4">
               <div>
@@ -338,7 +326,7 @@ export default function AppointmentDetailsPage() {
         <div className="space-y-6">
           
           {/* Internal Notes */}
-          <div className="bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-4">
               <i className="bi bi-journal-medical text-primary mr-2"></i> Internal Notes
             </h3>
@@ -352,14 +340,16 @@ export default function AppointmentDetailsPage() {
             <button 
               onClick={handleSaveNotes}
               disabled={isSavingNotes || internalNotes === data.internalNotes}
-              className="w-full py-3 bg-dark text-white rounded-xl text-sm font-medium hover:bg-primary transition-colors disabled:opacity-50"
+              className="w-full py-3 bg-dark text-white rounded-xl text-sm font-medium hover:bg-primary transition-colors disabled:opacity-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 flex justify-center items-center gap-2"
             >
-              {isSavingNotes ? "Saving..." : "Save Notes"}
+              {isSavingNotes ? (
+                <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Saving...</>
+              ) : "Save Notes"}
             </button>
           </div>
 
           {/* Timeline */}
-          <div className="bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6">
               <i className="bi bi-clock-history text-primary mr-2"></i> Audit Timeline
             </h3>
@@ -392,7 +382,7 @@ export default function AppointmentDetailsPage() {
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white w-full max-w-2xl rounded-[32px] overflow-hidden shadow-2xl">
               <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
                 <h3 className="text-xl font-bold font-[var(--font-heading)]">Edit Patient Information</h3>
-                <button onClick={() => setShowEditModal(false)} className="w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full hover:bg-gray-300"><i className="bi bi-x-lg"></i></button>
+                <button onClick={() => setShowEditModal(false)} className="w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full hover:bg-gray-300 active:scale-[0.95]" aria-label="Close modal"><i className="bi bi-x-lg"></i></button>
               </div>
               <div className="p-6 sm:p-8 overflow-y-auto max-h-[70vh] grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
@@ -435,8 +425,8 @@ export default function AppointmentDetailsPage() {
                 </div>
               </div>
               <div className="p-6 border-t border-gray-100 flex justify-end gap-3 bg-gray-50/50">
-                <button onClick={() => setShowEditModal(false)} className="px-6 py-2 rounded-xl border border-gray-200 bg-white font-medium hover:bg-gray-50">Cancel</button>
-                <button onClick={handleSaveEdit} className="px-6 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary-dark">Save Changes</button>
+                <button onClick={() => setShowEditModal(false)} className="px-6 py-2 rounded-xl border border-gray-200 bg-white font-medium hover:bg-gray-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:ring-offset-2">Cancel</button>
+                <button onClick={handleSaveEdit} className="px-6 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary-dark active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2">Save Changes</button>
               </div>
             </motion.div>
           </motion.div>
@@ -502,7 +492,7 @@ export default function AppointmentDetailsPage() {
                 <button 
                   onClick={submitReschedule} 
                   disabled={!selectedSlot || isRescheduling}
-                  className="px-6 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary-dark disabled:opacity-50"
+                  className="px-6 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary-dark disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none"
                 >
                   {isRescheduling ? "Processing..." : "Confirm Move"}
                 </button>

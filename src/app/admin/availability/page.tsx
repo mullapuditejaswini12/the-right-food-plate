@@ -13,12 +13,16 @@ import {
 import { Settings, ScheduleOverride, WorkingDay } from "@/lib/db";
 import { GeneratedSlot } from "@/lib/scheduling";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import { FormSkeleton } from "@/components/Admin/UI/Skeletons";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 
 export default function AvailabilityManagerPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overrides, setOverrides] = useState<ScheduleOverride[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("schedule");
+  const { showToast, confirmDialog } = useAdminUI();
 
   // Tab: Schedule State
   const [workingDays, setWorkingDays] = useState<Record<number, WorkingDay>>({});
@@ -96,7 +100,7 @@ export default function AvailabilityManagerPage() {
       lunchStartTime: lunchStart,
       lunchEndTime: lunchEnd
     });
-    alert("Working schedule updated successfully!");
+    showToast("Working schedule updated successfully!", "success");
     loadData();
   };
 
@@ -113,7 +117,7 @@ export default function AvailabilityManagerPage() {
       createdAt: new Date().toISOString()
     });
     setVacStartDate(""); setVacEndDate(""); setVacReason(""); setVacNotes("");
-    alert("Vacation added successfully.");
+    showToast("Vacation added successfully.", "success");
     loadData();
   };
 
@@ -127,7 +131,7 @@ export default function AvailabilityManagerPage() {
       createdAt: new Date().toISOString()
     });
     setHolDate(""); setHolReason("");
-    alert("Holiday added successfully.");
+    showToast("Holiday added successfully.", "success");
     loadData();
   };
 
@@ -146,7 +150,7 @@ export default function AvailabilityManagerPage() {
 
   const blockSpecificSlot = async (slotStart: string, slotEnd: string) => {
     if (!blockDate || !blockReason) {
-      alert("Please enter a reason before blocking.");
+      showToast("Please enter a reason before blocking.", "error");
       return;
     }
     await addOverrideAction({
@@ -176,7 +180,13 @@ export default function AvailabilityManagerPage() {
   };
 
   const deleteOverride = async (id: string) => {
-    if (confirm("Are you sure you want to completely remove this block?")) {
+    const confirmed = await confirmDialog({
+      title: "Remove Block",
+      message: "Are you sure you want to completely remove this block?",
+      danger: true,
+      confirmText: "Remove Block",
+    });
+    if (confirmed) {
       await removeOverrideAction(id);
       if (blockDate) handleBlockDateChange(blockDate);
       loadData();
@@ -193,11 +203,7 @@ export default function AvailabilityManagerPage() {
   const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   if (isLoading || !settings) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="w-8 h-8 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
+    return <FormSkeleton />;
   }
 
   const activeVacations = overrides.filter(o => o.type === 'VACATION');
@@ -248,7 +254,7 @@ export default function AvailabilityManagerPage() {
           {/* TAB 1: SCHEDULE */}
           {activeTab === 'schedule' && (
             <div className="space-y-6 max-w-4xl">
-              <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6 border-b border-gray-50 pb-4">
                   Working Days & Hours
                 </h3>
@@ -289,7 +295,7 @@ export default function AvailabilityManagerPage() {
                 </div>
 
                 <div className="pt-6 border-t border-gray-100 flex justify-end">
-                  <button onClick={saveWorkingSchedule} className="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow hover:bg-primary-dark transition-colors">
+                  <button onClick={saveWorkingSchedule} className="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow hover:bg-primary-dark transition-colors active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2">
                     Save Schedule
                   </button>
                 </div>
@@ -300,7 +306,7 @@ export default function AvailabilityManagerPage() {
           {/* TAB 2: VACATIONS */}
           {activeTab === 'vacations' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-1 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-fit">
+              <div className="lg:col-span-1 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-fit hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6">Add Vacation</h3>
                 <div className="space-y-4">
                   <div>
@@ -319,13 +325,13 @@ export default function AvailabilityManagerPage() {
                     <label className="block text-xs font-bold text-text-muted uppercase mb-1">Internal Notes</label>
                     <textarea value={vacNotes} onChange={e => setVacNotes(e.target.value)} className="w-full p-3 rounded-xl border border-gray-200 h-24 resize-none" />
                   </div>
-                  <button onClick={saveVacation} disabled={!vacStartDate || !vacEndDate || !vacReason} className="w-full py-3 bg-dark text-white rounded-xl font-bold hover:bg-primary transition-colors disabled:opacity-50">
+                  <button onClick={saveVacation} disabled={!vacStartDate || !vacEndDate || !vacReason} className="w-full py-3 bg-dark text-white rounded-xl font-bold hover:bg-primary transition-colors disabled:opacity-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2">
                     Save Vacation
                   </button>
                 </div>
               </div>
 
-              <div className="lg:col-span-2 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <div className="lg:col-span-2 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6">Vacation History</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
@@ -356,7 +362,14 @@ export default function AvailabilityManagerPage() {
                         </tr>
                       ))}
                       {activeVacations.length === 0 && (
-                        <tr><td colSpan={4} className="py-8 text-center text-text-muted">No vacations configured.</td></tr>
+                        <tr><td colSpan={4}>
+                          <EmptyState
+                            icon="bi-airplane"
+                            title="No Vacations configured"
+                            description="You have no upcoming vacations scheduled."
+                            compact
+                          />
+                        </td></tr>
                       )}
                     </tbody>
                   </table>
@@ -368,7 +381,7 @@ export default function AvailabilityManagerPage() {
           {/* TAB 3: HOLIDAYS */}
           {activeTab === 'holidays' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-1 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-fit">
+              <div className="lg:col-span-1 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-fit hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6">Add Holiday</h3>
                 <div className="space-y-4">
                   <div>
@@ -379,13 +392,13 @@ export default function AvailabilityManagerPage() {
                     <label className="block text-xs font-bold text-text-muted uppercase mb-1">Holiday Name</label>
                     <input type="text" placeholder="e.g. Independence Day" value={holReason} onChange={e => setHolReason(e.target.value)} className="w-full p-3 rounded-xl border border-gray-200" />
                   </div>
-                  <button onClick={saveHoliday} disabled={!holDate || !holReason} className="w-full py-3 bg-dark text-white rounded-xl font-bold hover:bg-primary transition-colors disabled:opacity-50">
+                  <button onClick={saveHoliday} disabled={!holDate || !holReason} className="w-full py-3 bg-dark text-white rounded-xl font-bold hover:bg-primary transition-colors disabled:opacity-50 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2">
                     Add Holiday
                   </button>
                 </div>
               </div>
 
-              <div className="lg:col-span-2 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <div className="lg:col-span-2 bg-white p-6 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6">Holiday List</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
@@ -416,7 +429,14 @@ export default function AvailabilityManagerPage() {
                         </tr>
                       ))}
                       {activeHolidays.length === 0 && (
-                        <tr><td colSpan={4} className="py-8 text-center text-text-muted">No holidays configured.</td></tr>
+                        <tr><td colSpan={4}>
+                          <EmptyState
+                            icon="bi-brightness-high"
+                            title="No Holidays configured"
+                            description="You have no upcoming holidays scheduled."
+                            compact
+                          />
+                        </td></tr>
                       )}
                     </tbody>
                   </table>
@@ -427,7 +447,7 @@ export default function AvailabilityManagerPage() {
 
           {/* TAB 4: BLOCKS */}
           {activeTab === 'blocks' && (
-            <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] max-w-4xl">
+            <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] max-w-4xl hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
               <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-2">Granular Block Manager</h3>
               <p className="text-sm text-text-light mb-8">Block out specific time slots or an entire single day without creating a holiday.</p>
 
@@ -444,7 +464,7 @@ export default function AvailabilityManagerPage() {
                   </div>
 
                   <div className="flex gap-4 items-center">
-                    <button onClick={blockFullDay} className="px-6 py-3 bg-dark text-white rounded-xl font-bold hover:bg-primary transition-colors">
+                    <button onClick={blockFullDay} className="px-6 py-3 bg-dark text-white rounded-xl font-bold hover:bg-primary transition-colors active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2">
                       Block Entire Day
                     </button>
                     <span className="text-text-muted text-sm italic">or click a slot below</span>
@@ -498,7 +518,7 @@ export default function AvailabilityManagerPage() {
 
           {/* TAB 5: CALENDAR PREVIEW */}
           {activeTab === 'calendar' && (
-            <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] max-w-4xl">
+            <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] max-w-4xl hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
               <div className="flex justify-between items-center mb-6 border-b border-gray-50 pb-4">
                 <h3 className="text-xl font-bold text-dark font-[var(--font-heading)]">Interactive Calendar Preview</h3>
                 <div className="flex gap-2">

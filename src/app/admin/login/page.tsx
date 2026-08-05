@@ -31,7 +31,7 @@ export default function AdminLogin() {
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white p-8 sm:p-10 rounded-[32px] shadow-2xl shadow-gray-200/50 max-w-md w-full border border-gray-100"
+        className="bg-white p-8 sm:p-10 rounded-[32px] shadow-2xl shadow-gray-200/50 max-w-md w-full border border-gray-100 hover:-translate-y-1 hover:shadow-lg transition-all duration-200"
       >
         <div className="text-center mb-8">
           <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center text-primary text-3xl mx-auto mb-6 shadow-inner shadow-white/50">
@@ -61,7 +61,7 @@ export default function AdminLogin() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-dark text-white py-4 rounded-2xl font-medium hover:bg-primary transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+            className="w-full bg-dark text-white py-4 rounded-2xl font-medium hover:bg-primary transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none"
           >
             {isLoading ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

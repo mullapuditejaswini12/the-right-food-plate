@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { fetchDashboardData, saveSettingsAction, addOverrideAction, removeOverrideAction } from "@/app/actions/booking";
 import { Settings, ScheduleOverride } from "@/lib/db";
 import { motion } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import { FormSkeleton } from "@/components/Admin/UI/Skeletons";
 
 export default function AdminSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overrides, setOverrides] = useState<ScheduleOverride[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const { showToast } = useAdminUI();
   
   // New Override State
   const [overrideType, setOverrideType] = useState<'VACATION' | 'SINGLE_DAY'>('SINGLE_DAY');
@@ -33,9 +36,14 @@ export default function AdminSettings() {
   const handleSave = async () => {
     if (!settings) return;
     setIsSaving(true);
-    await saveSettingsAction(settings);
-    setIsSaving(false);
-    alert("Settings dynamically updated! Slot generation will now use these new rules.");
+    try {
+      await saveSettingsAction(settings);
+      showToast("Settings dynamically updated! Slot generation will now use these new rules.");
+    } catch (error) {
+      showToast("Failed to update settings.", "error");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleAddOverride = async () => {
@@ -62,11 +70,7 @@ export default function AdminSettings() {
   };
 
   if (isLoading || !settings) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="w-8 h-8 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
+    return <FormSkeleton />;
   }
 
   const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -83,7 +87,7 @@ export default function AdminSettings() {
         <button 
           onClick={handleSave} 
           disabled={isSaving}
-          className="px-6 py-3 bg-dark text-white rounded-2xl font-medium hover:bg-primary transition-colors flex items-center gap-2 shadow-lg disabled:opacity-50"
+          className="px-6 py-3 bg-dark text-white rounded-2xl font-medium hover:bg-primary transition-colors flex items-center gap-2 shadow-lg disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
         >
           {isSaving ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</> : <><i className="bi bi-floppy"></i> Save Configuration</>}
         </button>
@@ -94,7 +98,7 @@ export default function AdminSettings() {
         <div className="space-y-8">
           
           {/* Slot Rules */}
-          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6 flex items-center gap-3">
               <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i className="bi bi-sliders"></i></div>
               Slot Rules
@@ -142,7 +146,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Pricing Rules */}
-          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6 flex items-center gap-3">
               <div className="w-8 h-8 rounded-xl bg-green-50 text-green-600 flex items-center justify-center text-sm"><i className="bi bi-currency-rupee"></i></div>
               Pricing & Invoicing Rules
@@ -188,7 +192,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Lunch Break */}
-          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center text-sm"><i className="bi bi-cup-hot"></i></div>
@@ -215,7 +219,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Schedule Overrides / Vacations */}
-          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6 flex items-center gap-3">
               <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm"><i className="bi bi-airplane"></i></div>
               Vacations & Holidays
@@ -247,7 +251,7 @@ export default function AdminSettings() {
                 <label className="block text-xs font-bold text-text-muted mb-1 uppercase">Reason (e.g. Conference)</label>
                 <input type="text" value={overrideReason} onChange={e => setOverrideReason(e.target.value)} className="w-full px-3 py-2 rounded-xl border outline-none text-sm" />
               </div>
-              <button onClick={handleAddOverride} disabled={isSaving || !overrideStartDate || !overrideReason} className="w-full py-2 bg-dark text-white rounded-xl text-sm font-medium hover:bg-primary transition-colors disabled:opacity-50">Add Block</button>
+              <button onClick={handleAddOverride} disabled={isSaving || !overrideStartDate || !overrideReason} className="w-full py-2 bg-dark text-white rounded-xl text-sm font-medium hover:bg-primary transition-colors disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none">Add Block</button>
             </div>
 
             <div className="space-y-3">
@@ -274,7 +278,7 @@ export default function AdminSettings() {
         </div>
 
         {/* Right Column (Working Days) */}
-        <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-fit">
+        <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] h-fit hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
           <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6 flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-green-50 text-green-600 flex items-center justify-center text-sm"><i className="bi bi-calendar-week"></i></div>
             Working Hours

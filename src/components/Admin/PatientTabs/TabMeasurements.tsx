@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Patient, Measurement, Appointment } from "@/lib/db";
 import { addMeasurementAction, deleteMeasurementAction } from "@/app/actions/patients";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 
 export default function TabMeasurements({ patient, appointments = [], onUpdate }: { patient: Patient, appointments?: Appointment[], onUpdate?: () => void }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const { confirmDialog, showToast } = useAdminUI();
 
   const [weight, setWeight] = useState("");
   const [bmi, setBmi] = useState("");
@@ -45,6 +48,7 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
     await addMeasurementAction(patient.id, newMeasurement, selectedAppointmentId || undefined);
     setIsAdding(false);
     setIsSubmitting(false);
+    showToast("Measurement added successfully.", "success");
     if (onUpdate) onUpdate();
     
     // Reset
@@ -53,11 +57,18 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
   };
 
   const handleDelete = async (measurementId: string) => {
-    if (confirm("Are you sure you want to delete this measurement?")) {
+    const confirmed = await confirmDialog({
+      title: "Delete Measurement",
+      message: "Are you sure you want to delete this record?",
+      danger: true,
+      confirmText: "Delete",
+    });
+    if (confirmed) {
       setDeletingId(measurementId);
       await deleteMeasurementAction(patient.id, measurementId);
       if (onUpdate) onUpdate();
       setDeletingId(null);
+      showToast("Record deleted.", "success");
     }
   };
 
@@ -72,7 +83,7 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
         </h3>
         <button 
           onClick={() => setIsAdding(!isAdding)}
-          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
+          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           <i className={`bi ${isAdding ? 'bi-x-lg' : 'bi-plus-lg'}`}></i> {isAdding ? 'Cancel' : 'Add Record'}
         </button>
@@ -148,7 +159,7 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
               </div>
             </div>
             <div className="flex justify-end">
-              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all disabled:opacity-50">
+              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30">
                 {isSubmitting ? 'Saving...' : 'Save Record'}
               </button>
             </div>
@@ -157,10 +168,12 @@ export default function TabMeasurements({ patient, appointments = [], onUpdate }
       </AnimatePresence>
 
       {measurements.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 border border-dashed border-gray-200 rounded-2xl">
-          <i className="bi bi-clipboard-data text-4xl text-gray-300 mb-2 block"></i>
-          <p className="text-text-muted font-medium">No measurement records found.</p>
-        </div>
+        <EmptyState
+          icon="bi-clipboard-data"
+          title="No measurement records found."
+          description="Click 'Add Record' to track a new body measurement."
+          action={{ label: 'Add Record', onClick: () => setIsAdding(true) }}
+        />
       ) : (
         <div className="overflow-x-auto border border-gray-100 rounded-2xl">
           <table className="w-full text-left text-sm">

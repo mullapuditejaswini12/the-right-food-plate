@@ -6,6 +6,7 @@ import { Patient, Appointment, Recommendation, Measurement } from "@/lib/db";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { fetchDashboardData } from "@/app/actions/booking";
+import { PatientProfileSkeleton } from "@/components/Admin/UI/Skeletons";
 import TabIntake from "@/components/Admin/PatientTabs/TabIntake";
 import TabMeasurements from "@/components/Admin/PatientTabs/TabMeasurements";
 import TabLabReports from "@/components/Admin/PatientTabs/TabLabReports";
@@ -66,11 +67,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
   }, [load]);
 
   if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="w-12 h-12 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
+    return <PatientProfileSkeleton />;
   }
 
   if (!patient) {
@@ -107,7 +104,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
       {/* Header Breadcrumbs & Quick Actions */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-3xl border border-gray-100 shadow-sm">
         <div className="flex items-center gap-3">
-          <Link href="/admin/patients" className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-text-muted hover:bg-primary/10 hover:text-primary transition-colors">
+          <Link href="/admin/patients" className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-text-muted hover:bg-primary/10 hover:text-primary transition-colors active:scale-[0.95]" aria-label="Back to patients">
             <i className="bi bi-arrow-left"></i>
           </Link>
           <div>
@@ -119,17 +116,17 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
         <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 custom-scrollbar">
           <button 
             onClick={() => setActiveTab("Recommendations")}
-            className="px-4 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2"
+            className="px-4 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             <i className="bi bi-star"></i> Recommend Plan
           </button>
-          <button className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2">
+          <button className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-300">
             <i className="bi bi-calendar-plus"></i> Book Slot
           </button>
-          <button className="px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2">
+          <button className="px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-gray-300">
             <i className="bi bi-whatsapp text-green-500"></i> Message
           </button>
-          <button className="px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2">
+          <button className="px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-gray-300">
             <i className="bi bi-download"></i> Export Profile
           </button>
         </div>
@@ -139,7 +136,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
         
         {/* LEFT SUMMARY PANEL */}
         <div className="w-full lg:w-80 shrink-0 flex flex-col gap-6">
-          <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm p-6 overflow-hidden relative">
+          <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm p-6 overflow-hidden relative hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-br from-primary/20 to-primary/5"></div>
             
             <div className="relative flex flex-col items-center mt-6 text-center">
@@ -249,7 +246,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
           </div>
 
           {/* Tab Content Area */}
-          <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm p-6 sm:p-8 flex-1 min-h-[500px]">
+          <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm p-6 sm:p-8 flex-1 min-h-[500px] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}

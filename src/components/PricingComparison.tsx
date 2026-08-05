@@ -1,19 +1,22 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const features = [
-  { name: "Online Consultation", p1: true, p2: true, p3: true, p4: true },
-  { name: "Health Assessment", p1: true, p2: true, p3: true, p4: true },
-  { name: "Customized Diet Plan", p1: false, p2: true, p3: true, p4: true },
-  { name: "Weekly Progress Review", p1: false, p2: true, p3: false, p4: true },
-  { name: "WhatsApp Guidance", p1: false, p2: true, p3: false, p4: true },
-  { name: "Diet Modifications", p1: false, p2: "Weekly", p3: false, p4: "Unlimited" },
-  { name: "Duration", p1: "1 Session", p2: "1 Week Coaching", p3: "1 Week Support", p4: "4 Weeks Coaching" },
-  { name: "Priority Support", p1: false, p2: false, p3: false, p4: true },
+  { name: "Online Consultation", desc: "1-on-1 expert consultation", icon: "bi-camera-video", p1: true, p2: true, p3: true, p4: true },
+  { name: "Health Assessment", desc: "Complete nutrition evaluation", icon: "bi-clipboard2-data", p1: true, p2: true, p3: true, p4: true },
+  { name: "Customized Diet Plan", desc: "Customized for your goals", icon: "bi-journal-check", p1: false, p2: true, p3: true, p4: true },
+  { name: "Weekly Progress Review", desc: "Track your improvement", icon: "bi-graph-up-arrow", p1: false, p2: true, p3: false, p4: true },
+  { name: "WhatsApp Guidance", desc: "Direct chat support", icon: "bi-whatsapp", p1: false, p2: true, p3: false, p4: true },
+  { name: "Diet Modifications", desc: "Adjustments whenever required", icon: "bi-arrow-repeat", p1: false, p2: "Weekly", p3: false, p4: "Unlimited" },
+  { name: "Duration", desc: "Program validity", icon: "bi-calendar3", p1: "1 Session", p2: "1 Week Coaching", p3: "1 Week Support", p4: "4 Weeks Coaching" },
+  { name: "Priority Support", desc: "Faster response", icon: "bi-star", p1: false, p2: false, p3: false, p4: true },
 ];
 
 export default function PricingComparison() {
+  const [mobileActivePlan, setMobileActivePlan] = useState<'p1'|'p2'|'p3'|'p4'>('p4');
+
   return (
     <section className="py-16 bg-white border-t border-gray-100">
       <div className="container mx-auto px-4 max-w-5xl">
@@ -30,7 +33,7 @@ export default function PricingComparison() {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="overflow-x-auto pb-6"
+          className="hidden md:block overflow-x-auto pb-6"
         >
           <table className="w-full text-left border-collapse min-w-[800px]">
             <thead>
@@ -100,6 +103,89 @@ export default function PricingComparison() {
             </tfoot>
           </table>
         </motion.div>
+
+        {/* Mobile Layout */}
+        <div className="block md:hidden">
+          {/* Sticky Tab Selector */}
+          <div className="sticky top-[72px] z-20 bg-white/90 backdrop-blur-md pt-2 pb-4 -mx-4 px-4 border-b border-gray-100 mb-6">
+            <div className="flex overflow-x-auto gap-2 no-scrollbar pb-1">
+              {[
+                { id: 'p1', name: 'Basic' },
+                { id: 'p2', name: 'Weekly' },
+                { id: 'p3', name: 'Diet Plan' },
+                { id: 'p4', name: 'Monthly' }
+              ].map(plan => (
+                <button 
+                  key={plan.id}
+                  onClick={() => setMobileActivePlan(plan.id as any)}
+                  className={`px-5 py-2.5 rounded-full whitespace-nowrap text-sm font-bold transition-all active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-primary/50 shrink-0 ${
+                    mobileActivePlan === plan.id 
+                      ? 'bg-dark text-white shadow-md' 
+                      : 'bg-gray-100 text-text-muted hover:bg-gray-200'
+                  }`}
+                  aria-pressed={mobileActivePlan === plan.id}
+                  aria-label={`View ${plan.name} features`}
+                >
+                  {plan.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          {/* Feature List */}
+          <div className="space-y-3">
+            {features.map((feature, idx) => {
+              const val = feature[mobileActivePlan];
+              let displayVal;
+              let valColor = "text-text-muted";
+              
+              if (val === true) {
+                displayVal = <><i className="bi bi-check-lg mr-1 text-base"></i>Included</>;
+                valColor = "text-emerald-600";
+              } else if (val === false) {
+                displayVal = "—";
+                valColor = "text-gray-300 font-normal";
+              } else {
+                displayVal = val;
+                valColor = "text-primary";
+              }
+
+              return (
+                <motion.div 
+                  key={idx}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-200"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#E8F5EE] text-primary flex items-center justify-center shrink-0">
+                      <i className={`bi ${feature.icon} text-lg`}></i>
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-dark">{feature.name}</div>
+                      <div className="text-xs text-text-muted mt-0.5 max-w-[160px] truncate">{feature.desc}</div>
+                    </div>
+                  </div>
+                  
+                  <AnimatePresence mode="wait">
+                    <motion.div 
+                      key={mobileActivePlan}
+                      initial={{ opacity: 0, x: -5 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 5 }}
+                      transition={{ duration: 0.15 }}
+                      className={`text-sm font-bold text-right shrink-0 ${valColor}`}
+                    >
+                      {displayVal}
+                    </motion.div>
+                  </AnimatePresence>
+                </motion.div>
+              )
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

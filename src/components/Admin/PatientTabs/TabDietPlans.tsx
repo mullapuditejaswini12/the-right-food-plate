@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Patient, DietPlan, Appointment } from "@/lib/db";
 import { addDietPlanAction, updateDietPlanStatusAction, deleteDietPlanAction } from "@/app/actions/patients";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 
 export default function TabDietPlans({ patient, appointments = [], onUpdate }: { patient: Patient, appointments?: Appointment[], onUpdate?: () => void }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const { confirmDialog, showToast } = useAdminUI();
 
   const [name, setName] = useState("");
   const [durationWeeks, setDurationWeeks] = useState(4);
@@ -38,6 +41,7 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
     await addDietPlanAction(patient.id, plan, selectedAppointmentId || undefined);
     setIsAdding(false);
     setIsSubmitting(false);
+    showToast("Diet plan uploaded successfully.", "success");
     if (onUpdate) onUpdate();
     
     // Reset
@@ -47,16 +51,24 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
   const handleStatusChange = async (planId: string, newStatus: 'Active' | 'Archived') => {
     setUpdatingId(planId);
     await updateDietPlanStatusAction(patient.id, planId, newStatus);
+    showToast(`Plan marked as ${newStatus}.`, "success");
     if (onUpdate) onUpdate();
     setUpdatingId(null);
   };
 
   const handleDelete = async (planId: string) => {
-    if (confirm("Are you sure you want to permanently delete this diet plan?")) {
+    const confirmed = await confirmDialog({
+      title: "Delete Diet Plan",
+      message: "Are you sure you want to permanently delete this diet plan?",
+      danger: true,
+      confirmText: "Delete",
+    });
+    if (confirmed) {
       setUpdatingId(planId);
       await deleteDietPlanAction(patient.id, planId);
       if (onUpdate) onUpdate();
       setUpdatingId(null);
+      showToast("Diet plan deleted.", "success");
     }
   };
 
@@ -71,7 +83,7 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
         </h3>
         <button 
           onClick={() => setIsAdding(!isAdding)}
-          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
+          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           <i className={`bi ${isAdding ? 'bi-x-lg' : 'bi-file-earmark-plus'}`}></i> {isAdding ? 'Cancel' : 'Upload Diet Plan'}
         </button>
@@ -140,7 +152,7 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
               </div>
             </div>
             <div className="flex justify-end">
-              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-all disabled:opacity-50">
+              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-all disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-emerald-300">
                 {isSubmitting ? 'Uploading...' : 'Save Diet Plan'}
               </button>
             </div>
@@ -149,16 +161,18 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
       </AnimatePresence>
 
       {plans.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 border border-dashed border-gray-200 rounded-2xl">
-          <i className="bi bi-card-checklist text-4xl text-gray-300 mb-2 block"></i>
-          <p className="text-text-muted font-medium">No diet plans uploaded yet.</p>
-        </div>
+        <EmptyState
+          icon="bi-card-checklist"
+          title="No diet plans uploaded yet."
+          description="Click 'Upload Diet Plan' to add a new plan."
+          action={{ label: 'Upload Diet Plan', onClick: () => setIsAdding(true) }}
+        />
       ) : (
         <div className="space-y-4">
           {plans.map(p => {
             const linkedAppt = p.appointmentId ? appointments.find(a => a.id === p.appointmentId) : null;
             return (
-              <div key={p.id} className="bg-white border border-gray-100 shadow-sm hover:shadow-md transition-shadow rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between group">
+              <div key={p.id} className="bg-white border border-gray-100 shadow-sm hover:shadow-md transition-shadow rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between group hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 
                 <div className="flex items-center gap-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.status === 'Active' ? 'bg-emerald-50 text-emerald-500' : 'bg-gray-100 text-gray-400'}`}>
@@ -188,7 +202,7 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
                     <button 
                       onClick={() => handleStatusChange(p.id, 'Active')}
                       disabled={updatingId === p.id}
-                      className="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.95]"
                     >
                       <i className="bi bi-arrow-counterclockwise"></i> Restore
                     </button>
@@ -197,19 +211,20 @@ export default function TabDietPlans({ patient, appointments = [], onUpdate }: {
                     <button 
                       onClick={() => handleStatusChange(p.id, 'Archived')}
                       disabled={updatingId === p.id}
-                      className="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.95]"
                     >
                       <i className="bi bi-archive"></i> Archive
                     </button>
                   )}
-                  <button className="flex-1 sm:flex-none px-4 py-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                  <button className="flex-1 sm:flex-none px-4 py-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none">
                     <i className="bi bi-download"></i> Download
                   </button>
                   <button 
                     onClick={() => handleDelete(p.id)}
                     disabled={updatingId === p.id}
-                    className="flex-1 sm:flex-none px-3 py-2 bg-rose-50 text-rose-500 hover:bg-rose-100 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="flex-1 sm:flex-none px-3 py-2 bg-rose-50 text-rose-500 hover:bg-rose-100 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.95]"
                     title="Delete"
+                    aria-label="Delete"
                   >
                     <i className="bi bi-trash3"></i>
                   </button>

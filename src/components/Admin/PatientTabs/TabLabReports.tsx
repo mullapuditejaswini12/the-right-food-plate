@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Patient, LabReport, Appointment } from "@/lib/db";
 import { addLabReportAction, deleteLabReportAction } from "@/app/actions/patients";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 
 export default function TabLabReports({ patient, appointments = [], onUpdate }: { patient: Patient, appointments?: Appointment[], onUpdate?: () => void }) {
   const [isAdding, setIsAdding] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const { confirmDialog, showToast } = useAdminUI();
 
   const [name, setName] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -43,6 +46,7 @@ export default function TabLabReports({ patient, appointments = [], onUpdate }: 
     await addLabReportAction(patient.id, report, selectedAppointmentId || undefined);
     setIsAdding(false);
     setIsSubmitting(false);
+    showToast("Lab report uploaded successfully.", "success");
     if (onUpdate) onUpdate();
     
     // Reset
@@ -50,11 +54,18 @@ export default function TabLabReports({ patient, appointments = [], onUpdate }: 
   };
 
   const handleDelete = async (reportId: string) => {
-    if (confirm("Are you sure you want to delete this lab report?")) {
+    const confirmed = await confirmDialog({
+      title: "Delete Lab Report",
+      message: "Are you sure you want to delete this lab report?",
+      danger: true,
+      confirmText: "Delete",
+    });
+    if (confirmed) {
       setDeletingId(reportId);
       await deleteLabReportAction(patient.id, reportId);
       if (onUpdate) onUpdate();
       setDeletingId(null);
+      showToast("Lab report deleted.", "success");
     }
   };
 
@@ -69,7 +80,7 @@ export default function TabLabReports({ patient, appointments = [], onUpdate }: 
         </h3>
         <button 
           onClick={() => setIsAdding(!isAdding)}
-          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
+          className="px-4 py-2 bg-dark text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           <i className={`bi ${isAdding ? 'bi-x-lg' : 'bi-upload'}`}></i> {isAdding ? 'Cancel' : 'Upload Report'}
         </button>
@@ -139,7 +150,7 @@ export default function TabLabReports({ patient, appointments = [], onUpdate }: 
               </div>
             </div>
             <div className="flex justify-end">
-              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-amber-600 text-white rounded-xl text-sm font-semibold hover:bg-amber-700 transition-all disabled:opacity-50">
+              <button disabled={isSubmitting || isFutureConsultation} type="submit" className="px-6 py-2 bg-amber-600 text-white rounded-xl text-sm font-semibold hover:bg-amber-700 transition-all disabled:opacity-50 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-amber-300">
                 {isSubmitting ? 'Uploading...' : 'Save Report'}
               </button>
             </div>
@@ -148,27 +159,30 @@ export default function TabLabReports({ patient, appointments = [], onUpdate }: 
       </AnimatePresence>
 
       {reports.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 border border-dashed border-gray-200 rounded-2xl">
-          <i className="bi bi-file-earmark-x text-4xl text-gray-300 mb-2 block"></i>
-          <p className="text-text-muted font-medium">No lab reports uploaded yet.</p>
-        </div>
+        <EmptyState
+          icon="bi-file-earmark-medical"
+          title="No lab reports uploaded yet."
+          description="Click 'Upload Report' to add a new lab report."
+          action={{ label: 'Upload Report', onClick: () => setIsAdding(true) }}
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {reports.map(r => {
             const linkedAppt = r.appointmentId ? appointments.find(a => a.id === r.appointmentId) : null;
             return (
-              <div key={r.id} className="bg-white border border-gray-100 shadow-sm hover:shadow-md transition-shadow rounded-2xl p-5 flex flex-col h-full group">
+              <div key={r.id} className="bg-white border border-gray-100 shadow-sm hover:shadow-md transition-shadow rounded-2xl p-5 flex flex-col h-full group hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
                 <div className="flex justify-between items-start mb-3">
                   <div className="w-10 h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center text-xl">
                     <i className="bi bi-file-pdf-fill"></i>
                   </div>
                   <div className="flex gap-2">
-                    <button className="text-gray-400 hover:text-dark transition-colors" title="Download"><i className="bi bi-download"></i></button>
+                    <button className="text-gray-400 hover:text-dark transition-colors active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none" title="Download" aria-label="Download"><i className="bi bi-download"></i></button>
                     <button 
                       onClick={() => handleDelete(r.id)}
                       disabled={deletingId === r.id}
-                      className="text-gray-400 hover:text-rose-500 transition-colors disabled:opacity-50" 
+                      className="text-gray-400 hover:text-rose-500 transition-colors disabled:opacity-50 active:scale-[0.95]" 
                       title="Delete"
+                      aria-label="Delete"
                     >
                       <i className={`bi ${deletingId === r.id ? 'bi-hourglass-split' : 'bi-trash3'}`}></i>
                     </button>

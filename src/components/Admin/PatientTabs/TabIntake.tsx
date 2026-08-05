@@ -9,7 +9,7 @@ export default function TabIntake({ patient }: { patient: Patient, onUpdate?: ()
         <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] flex items-center gap-2">
           <i className="bi bi-clipboard-pulse text-primary"></i> Health Questionnaire
         </h3>
-        <button className="px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2">
+        <button className="px-4 py-2 bg-gray-50 text-dark hover:bg-gray-100 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none">
           <i className="bi bi-pencil"></i> Edit Responses
         </button>
       </div>

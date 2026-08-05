@@ -124,7 +124,7 @@ export default function TabTimeline({ patient, appointments }: { patient: Patien
           <div key={i} className="relative pl-8">
             <div className={`absolute -left-[11px] top-1 w-5 h-5 rounded-full ${ev.color} border-4 border-white shadow-sm flex items-center justify-center`}>
             </div>
-            <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
               <div className="flex justify-between items-start mb-2">
                 <div className="flex items-center gap-2">
                   <i className={`bi ${ev.icon} ${ev.color.replace('bg-', 'text-')}`}></i>

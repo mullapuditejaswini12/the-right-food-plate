@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { fetchDashboardData, deletePatientAction } from "@/app/actions/booking";
 import { Patient, Appointment } from "@/lib/db";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
+import { TableSkeleton } from "@/components/Admin/UI/Skeletons";
+import EmptyState from "@/components/Admin/UI/EmptyState";
 import { BookingProvider, useBooking } from "@/components/Booking/BookingContext";
 import BookingModal from "@/components/Booking/BookingModal";
 import IntakeForm from "@/components/IntakeForm";
@@ -20,6 +23,27 @@ function PatientsCRMContent() {
   const [sortBy, setSortBy] = useState<string>("Newest");
 
   const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
+  const { showToast, confirmDialog } = useAdminUI();
+  
+  // Search logic
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
   
   const { setIsOpen: setBookingOpen, setPatientData } = useBooking();
 
@@ -41,12 +65,19 @@ function PatientsCRMContent() {
   }, []);
 
   const handleDelete = async (patientId: string) => {
-    if (confirm("Are you sure you want to delete this patient? This will also cancel and remove ALL of their associated appointments permanently.")) {
+    const confirmed = await confirmDialog({
+      title: "Delete Patient",
+      message: "Are you sure you want to delete this patient? This will also cancel and remove ALL of their associated appointments permanently.",
+      danger: true,
+      confirmText: "Delete Permanently"
+    });
+    if (confirmed) {
       const res = await deletePatientAction(patientId);
       if (res.success) {
+        showToast("Patient deleted successfully");
         setPatients(patients.filter(p => p.id !== patientId));
       } else {
-        alert("Failed to delete patient.");
+        showToast("Failed to delete patient.", "error");
       }
     }
   };
@@ -54,9 +85,9 @@ function PatientsCRMContent() {
   // Filter & Sort Logic
   const filteredPatients = patients.filter(p => {
     const matchesSearch = 
-      p.fullName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      p.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.phone.includes(searchTerm);
+      p.fullName.toLowerCase().includes(debouncedSearch.toLowerCase()) || 
+      p.email.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+      p.phone.includes(debouncedSearch);
       
     const matchesStatus = statusFilter === "All" || p.status === statusFilter || (!p.status && statusFilter === "Lead");
     
@@ -79,11 +110,7 @@ function PatientsCRMContent() {
   });
 
   if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="w-8 h-8 border-4 border-gray-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
+    return <TableSkeleton rows={6} cols={5} />;
   }
 
   return (
@@ -99,7 +126,7 @@ function PatientsCRMContent() {
         <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
           <button 
             onClick={() => setIsNewPatientModalOpen(true)}
-            className="px-6 py-3 bg-primary text-white font-medium rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center gap-2 whitespace-nowrap"
+            className="px-6 py-3 bg-primary text-white font-medium rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center gap-2 whitespace-nowrap active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
           >
             <i className="bi bi-person-plus"></i> New Patient
           </button>
@@ -111,12 +138,22 @@ function PatientsCRMContent() {
         <div className="relative w-full md:flex-1">
           <i className="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"></i>
           <input 
+            ref={searchInputRef}
             type="text" 
-            placeholder="Search by name, email, or phone..." 
+            placeholder="Search by name, email, or phone... (⌘/)" 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 focus:border-primary bg-gray-50 outline-none transition-all text-sm"
+            className="w-full pl-11 pr-10 py-3 rounded-2xl border border-gray-200 focus:border-primary bg-gray-50 outline-none transition-all text-sm focus-visible:ring-2 focus-visible:ring-primary/30"
           />
+          {searchTerm && (
+            <button 
+              onClick={() => setSearchTerm("")}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+              aria-label="Clear search"
+            >
+              <i className="bi bi-x-circle-fill text-sm"></i>
+            </button>
+          )}
         </div>
 
         <div className="flex w-full md:w-auto gap-4">
@@ -150,6 +187,10 @@ function PatientsCRMContent() {
           </div>
         </div>
       </div>
+      
+      <div className="text-sm text-text-muted font-medium mb-4">
+        Showing {filteredPatients.length} of {patients.length} patients
+      </div>
 
       {/* New Patient Modal */}
       <AnimatePresence>
@@ -159,7 +200,7 @@ function PatientsCRMContent() {
             <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl">
               <div className="sticky top-0 bg-white/90 backdrop-blur-md z-10 px-8 py-5 border-b border-gray-100 flex justify-between items-center">
                 <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)]">Add New Patient</h3>
-                <button onClick={() => setIsNewPatientModalOpen(false)} className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 transition-colors">
+                <button onClick={() => setIsNewPatientModalOpen(false)} className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 transition-colors active:scale-[0.95]" aria-label="Close modal">
                   <i className="bi bi-x-lg"></i>
                 </button>
               </div>
@@ -179,7 +220,7 @@ function PatientsCRMContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 text-text-muted text-[11px] font-bold uppercase tracking-wider bg-gray-50/50">
+              <tr className="border-b border-gray-100 text-text-muted text-[11px] font-bold uppercase tracking-wider bg-gray-50/50 sticky top-0 z-[1]">
                 <th className="p-5 pl-8">Patient / Contact</th>
                 <th className="p-5">Clinical Profile</th>
                 <th className="p-5">Status & Source</th>
@@ -191,8 +232,14 @@ function PatientsCRMContent() {
               <AnimatePresence>
                 {filteredPatients.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-12 text-center text-text-light font-medium">
-                      {searchTerm || statusFilter !== "All" ? "No patients matching your filters." : "No patients found in the system."}
+                    <td colSpan={5}>
+                      <EmptyState
+                        icon="bi-people"
+                        title="No Patients Found"
+                        description={searchTerm || statusFilter !== "All" ? "No patients match your current filters." : "No patients found in the system."}
+                        action={searchTerm || statusFilter !== "All" ? { label: 'Clear Filters', onClick: () => { setSearchTerm(''); setStatusFilter('All'); } } : { label: 'Add Patient', onClick: () => setIsNewPatientModalOpen(true) }}
+                        compact
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -274,15 +321,16 @@ function PatientsCRMContent() {
                                  });
                                  setBookingOpen(true);
                                }}
-                               className="px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 font-bold text-xs rounded-xl transition-colors whitespace-nowrap flex items-center gap-1 shadow-sm"
+                               className="px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 font-bold text-xs rounded-xl transition-colors whitespace-nowrap flex items-center gap-1 shadow-sm active:scale-[0.95]"
                              >
                                <i className="bi bi-calendar-check"></i> Book Now
                              </button>
                            )}
                            <Link
                              href={`/admin/patients/${patient.id}`}
-                             className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-primary hover:text-white transition-colors shadow-sm"
+                             className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-primary hover:text-white transition-colors shadow-sm active:scale-[0.93]"
                              title="View Full Profile"
+                             aria-label="View Full Profile"
                              onClick={(e) => e.stopPropagation()}
                            >
                               <i className="bi bi-arrow-right"></i>
@@ -292,8 +340,9 @@ function PatientsCRMContent() {
                                 e.stopPropagation();
                                 handleDelete(patient.id);
                               }}
-                              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:bg-rose-50 hover:text-rose-500 transition-colors"
-                              title="Delete Patient"
+                               className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:bg-rose-50 hover:text-rose-500 transition-colors active:scale-[0.93] focus-visible:ring-2 focus-visible:ring-rose-500/30 outline-none"
+                               title="Delete Patient"
+                               aria-label="Delete Patient"
                            >
                               <i className="bi bi-trash3"></i>
                            </button>
