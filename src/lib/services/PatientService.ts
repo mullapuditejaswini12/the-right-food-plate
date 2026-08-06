@@ -74,8 +74,8 @@ export class PatientService {
   // ==========================================
 
   static async upsertPatient(
-    patientData: Omit<Patient, 'id' | 'createdAt'>,
-    forceNewPatient?: boolean,
+    patientData: Partial<Patient>,
+    forceNewPatient: boolean = false,
     forceExistingPatientId?: string
   ): Promise<string> {
     // Validate Input
@@ -104,7 +104,7 @@ export class PatientService {
     
     // --- FORCE NEW PATIENT ---
     if (forceNewPatient) {
-      return await this.createNewPatient(patientData, sanitizedName, sanitizedEmail);
+      return await this.createNewPatient(patientData as Omit<Patient, 'id' | 'createdAt'>, sanitizedName, sanitizedEmail);
     }
     
     // --- NORMAL FLOW: Identity Resolution ---
@@ -149,29 +149,78 @@ export class PatientService {
     
     // Case B/C: Conflicting matches
     if (phoneMatch && emailMatch && phoneMatch.id !== emailMatch.id) {
-      return await this.createNewPatient(patientData, sanitizedName, sanitizedEmail);
+      return await this.createNewPatient(patientData as Omit<Patient, 'id' | 'createdAt'>, sanitizedName, sanitizedEmail);
     }
     
     // Case D/E: No match
-    return await this.createNewPatient(patientData, sanitizedName, sanitizedEmail);
+    if (!phoneMatch && !emailMatch) {
+      return await this.createNewPatient(patientData as Omit<Patient, 'id' | 'createdAt'>, sanitizedName, sanitizedEmail);
+    }
+    
+    return "";
   }
 
-  private static buildSafeMergePayload(existing: Patient, newData: Omit<Patient, 'id' | 'createdAt'>): Partial<Patient> {
+  private static buildSafeMergePayload(existing: Patient, newData: Partial<Patient>): Partial<Patient> {
     const payload: Partial<Patient> = {};
-    if (!existing.email && newData.email) payload.email = newData.email;
-    if (!existing.city && newData.city) payload.city = newData.city;
-    if (!existing.occupation && newData.occupation) payload.occupation = newData.occupation;
-    if (!existing.bloodGroup && newData.bloodGroup) payload.bloodGroup = newData.bloodGroup;
-    if (!existing.emergencyContact && newData.emergencyContact) payload.emergencyContact = newData.emergencyContact;
-    if (!existing.allergies && newData.allergies) payload.allergies = newData.allergies;
-    if (!existing.currentMedications && newData.currentMedications) payload.currentMedications = newData.currentMedications;
-    if (!existing.additionalNotes && newData.additionalNotes) payload.additionalNotes = newData.additionalNotes;
-    if (!existing.foodPreference && newData.foodPreference) payload.foodPreference = newData.foodPreference;
-    if (!existing.exerciseFrequency && newData.exerciseFrequency) payload.exerciseFrequency = newData.exerciseFrequency;
-    if (!existing.sleepDuration && newData.sleepDuration) payload.sleepDuration = newData.sleepDuration;
-    if (!existing.waterIntake && newData.waterIntake) payload.waterIntake = newData.waterIntake;
-    if (!existing.concern && newData.concern) payload.concern = newData.concern;
-    if (existing.leadSource === 'Unknown' && newData.leadSource) payload.leadSource = newData.leadSource;
+    
+    // Helper to safely merge if existing is empty (falsy, but allow empty strings from newData)
+    const mergeIfMissing = <K extends keyof Patient>(key: K) => {
+      if (!existing[key] && newData[key] !== undefined) {
+        payload[key] = newData[key];
+      }
+    };
+
+    // Core demographics
+    mergeIfMissing('email');
+    mergeIfMissing('phone');
+    mergeIfMissing('fullName');
+    mergeIfMissing('age');
+    mergeIfMissing('gender');
+    mergeIfMissing('city');
+    mergeIfMissing('occupation');
+    
+    // Body Measurements
+    mergeIfMissing('height');
+    mergeIfMissing('weight');
+    mergeIfMissing('bmi');
+    
+    // Lifestyle
+    mergeIfMissing('foodPreference');
+    mergeIfMissing('exerciseFrequency');
+    mergeIfMissing('sleepDuration');
+    mergeIfMissing('waterIntake');
+    mergeIfMissing('workingHours');
+    
+    // Medical & Goals
+    mergeIfMissing('medicalCondition');
+    mergeIfMissing('concern');
+    mergeIfMissing('allergies');
+    mergeIfMissing('currentMedications');
+    
+    // Arrays need special care if they're empty
+    if ((!existing.medicalConditions || existing.medicalConditions.length === 0) && newData.medicalConditions !== undefined) {
+      payload.medicalConditions = newData.medicalConditions;
+    }
+    
+    // Notes
+    mergeIfMissing('notes');
+    mergeIfMissing('additionalNotes');
+    
+    // CRM
+    mergeIfMissing('leadSource');
+    mergeIfMissing('bloodGroup');
+    mergeIfMissing('emergencyContact');
+    
+    if (newData.leadSource) {
+      if (!existing.firstLeadSource) {
+        payload.firstLeadSource = newData.leadSource;
+        payload.latestLeadSource = newData.leadSource;
+        // Legacy support mapping
+        (payload as any).lead_source = newData.leadSource; 
+      }
+      // If firstLeadSource exists, DO NOT touch latestLeadSource (unless explicitly requested via another path)
+    }
+    
     return payload;
   }
 
@@ -186,6 +235,8 @@ export class PatientService {
       fullName: sanitizedName,
       email: sanitizedEmail,
       createdAt: new Date().toISOString(),
+      firstLeadSource: patientData.leadSource,
+      latestLeadSource: patientData.leadSource,
     };
     
     // Multi-repository strategy: Create core record, then timeline event.
@@ -205,13 +256,31 @@ export class PatientService {
   // ==========================================
 
   static async updatePatient(id: string, updatedData: Partial<Patient>): Promise<boolean> {
-    try {
-      await this.patientsRepo.update(id, updatedData);
-      return true;
-    } catch (e) {
-      console.error('Update Patient failed:', e);
-      return false;
+    const existing = await this.patientsRepo.findById(id);
+    if (!existing) return false;
+
+    // Strict Lead Source Rules
+    if (!existing.firstLeadSource && updatedData.leadSource) {
+      // One-time data completion for legacy patients
+      updatedData.firstLeadSource = updatedData.leadSource;
+      updatedData.latestLeadSource = updatedData.leadSource;
+    } else {
+      // Ordinary workflows must preserve existing lead sources.
+      // Explicit administrative changes should use adminChangeLeadSource()
+      delete updatedData.firstLeadSource;
+      delete updatedData.latestLeadSource;
+      delete updatedData.leadSource;
     }
+
+    await this.patientsRepo.update(id, updatedData);
+    return true;
+  }
+
+  static async adminChangeLeadSource(id: string, newSource: string): Promise<boolean> {
+    // Explicit administrative override
+    await this.patientsRepo.update(id, { latestLeadSource: newSource as any, leadSource: newSource as any });
+    await this.addTimelineEvent(id, `Administrative override: Lead Source changed to ${newSource}`, 'Admin');
+    return true;
   }
 
   static async deletePatient(id: string): Promise<boolean> {

@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { fetchDashboardData, deletePatientAction } from "@/app/actions/booking";
 import { Patient, Appointment } from "@/lib/db";
+import { mapLeadSource } from "@/lib/leadSources";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
 import { TableSkeleton } from "@/components/Admin/UI/Skeletons";
@@ -286,7 +287,7 @@ function PatientsCRMContent() {
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-gray-400"><i className="bi bi-box-arrow-in-right"></i></span> 
-                            <span className="font-medium text-dark text-xs">{patient.leadSource || 'Website Booking'}</span>
+                            <span className="font-medium text-dark text-xs">{mapLeadSource(patient.leadSource)}</span>
                           </div>
                         </div>
                       </td>

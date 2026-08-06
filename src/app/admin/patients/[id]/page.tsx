@@ -3,6 +3,7 @@
 import { useEffect, useState, use, useCallback } from "react";
 import { fetchPatientData, fetchMeasurements } from "@/app/actions/patients";
 import { Patient, Appointment, Recommendation, Measurement } from "@/lib/db";
+import { mapLeadSource } from "@/lib/leadSources";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { fetchDashboardData } from "@/app/actions/booking";
@@ -219,8 +220,10 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
               
               <div>
                 <div className="text-[10px] uppercase font-bold text-text-muted tracking-wider mb-1">Registration Source</div>
-                <div className="text-sm font-medium text-dark flex items-center gap-2">
-                  <i className="bi bi-box-arrow-in-right text-text-light"></i> {patient.leadSource || 'Website Booking'}
+                <div className="text-sm font-medium text-dark flex items-center gap-2 mt-1">
+                  <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 w-fit">
+                    <i className="bi bi-diagram-3"></i> {mapLeadSource(patient.leadSource)}
+                  </span>
                 </div>
               </div>
             </div>

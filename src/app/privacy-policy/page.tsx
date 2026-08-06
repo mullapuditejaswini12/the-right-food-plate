@@ -1,4 +1,5 @@
 import LegalPage from "@/components/LegalPage";
+import { config } from "@/lib/config";
 
 export default function PrivacyPolicy() {
   return (
@@ -11,7 +12,7 @@ export default function PrivacyPolicy() {
       <h2>3. Data Security</h2>
       <p>We implement appropriate security measures to protect your personal and health information. However, no electronic transmission is entirely secure.</p>
       <h2>4. Contact Us</h2>
-      <p>If you have questions about this privacy policy, please contact us at care@therightfoodplate.in.</p>
+      <p>If you have questions about this privacy policy, please contact us at <a href={`mailto:${config.business.businessEmail}`} className="text-primary hover:underline">{config.business.businessEmail}</a>.</p>
     </LegalPage>
   );
 }

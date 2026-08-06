@@ -12,6 +12,7 @@ import {
   fetchAvailability
 } from "@/app/actions/booking";
 import { AppointmentStatus, Patient, TimelineEvent } from "@/lib/db";
+import { mapLeadSource } from "@/lib/leadSources";
 import { GeneratedSlot } from "@/lib/scheduling";
 import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
 import StatusBadge from "@/components/Admin/UI/StatusBadge";
@@ -68,8 +69,20 @@ export default function AppointmentDetailsPage() {
   }, [id]);
 
   const handleStatusChange = async (newStatus: AppointmentStatus) => {
-    const success = await updateAppointmentStatusAction(id, newStatus);
-    if (success) loadData();
+    const result = await updateAppointmentStatusAction(id, newStatus);
+    if (result && typeof result === 'object' && 'success' in result) {
+      if (result.success) {
+        showToast(`Appointment status updated to ${newStatus}`);
+        loadData();
+      } else {
+        showToast(result.error || "Failed to update status", "error");
+      }
+    } else if (result) {
+      showToast(`Appointment status updated to ${newStatus}`);
+      loadData();
+    } else {
+      showToast("Failed to update status", "error");
+    }
   };
 
   const handleDelete = async () => {
@@ -214,6 +227,14 @@ export default function AppointmentDetailsPage() {
                 <span className="text-sm font-bold bg-primary/10 text-primary px-3 py-1 rounded-lg border border-primary/20 inline-block mt-1">
                   {patient?.concern || patient?.medicalCondition || "General Consultation"}
                 </span>
+              </div>
+              <div>
+                <div className="text-xs text-text-muted font-bold uppercase tracking-wider mb-1">Lead Source</div>
+                <div className="mt-1">
+                  <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 w-fit border border-gray-200">
+                    <i className="bi bi-diagram-3"></i> {mapLeadSource(data.leadSource || patient?.leadSource)}
+                  </span>
+                </div>
               </div>
               {patient?.notes && (
                 <div className="sm:col-span-2 bg-gray-50 p-4 rounded-2xl border border-gray-100 mt-2">

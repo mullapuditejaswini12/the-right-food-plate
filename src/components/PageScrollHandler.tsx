@@ -20,14 +20,20 @@ export default function PageScrollHandler() {
 
       // If the URL was malformed (e.g., /#home#services)
       if (fullHash !== finalHash) {
-        window.history.replaceState(null, "", `/${finalHash}`);
+        // Retain the query string / search parameters
+        const searchParams = window.location.search;
+        window.history.replaceState(null, "", `${window.location.pathname}${searchParams}${finalHash}`);
       }
 
       if (finalHash) {
         setTimeout(() => {
-          const element = document.querySelector(finalHash);
-          if (element) {
-            element.scrollIntoView({ behavior: "smooth" });
+          try {
+            const element = document.querySelector(finalHash);
+            if (element) {
+              element.scrollIntoView({ behavior: "smooth" });
+            }
+          } catch (err) {
+            console.warn("Invalid hash selector:", finalHash);
           }
         }, 100);
       }

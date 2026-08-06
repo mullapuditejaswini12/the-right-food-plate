@@ -21,8 +21,10 @@ export type AppointmentStatus =
 export type InvoiceStatus = 'Draft' | 'Generated' | 'Sent' | 'Viewed' | 'Paid' | 'Cancelled' | 'Refunded' | 'Expired';
 export type RecommendationStatus = 'Pending' | 'Accepted' | 'Declined' | 'Expired' | 'Withdrawn';
 
+export * from './leadSources';
+import { LeadSource } from './leadSources';
+export type PatientSource = LeadSource; // Legacy compat
 
-export type PatientSource = 'Website Booking' | 'Website Intake' | 'Instagram' | 'WhatsApp' | 'Poster QR' | 'Google Search' | 'Referral' | 'Walk-in' | 'Manual Entry' | 'Unknown';
 export type PatientStatus = 'Lead' | 'Consultation Scheduled' | 'Consultation Completed' | 'Active Program' | 'Follow-up Due' | 'Completed' | 'Inactive' | 'Cancelled';
 
 export interface Measurement {
@@ -108,7 +110,9 @@ export interface Patient {
   additionalNotes?: string; // Patient provided notes
 
   // CRM Status
-  leadSource?: PatientSource;
+  leadSource?: LeadSource;
+  firstLeadSource?: LeadSource;
+  latestLeadSource?: LeadSource;
   status?: PatientStatus;
   lastVisit?: string;
   nextAppointment?: string;
@@ -157,10 +161,17 @@ export interface Appointment {
   consultationType?: string;
   optionalAddons?: string[];
   discount?: number;
-  paymentStatus?: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+  paymentStatus?: 'Pending' | 'Paid' | 'Failed' | 'Refund Pending' | 'Refunded';
   invoiceStatus?: 'Pending' | 'Generated' | 'Sent';
   transactionId?: string;
   meetingLink?: string;
+
+  // Analytics & Marketing
+  leadSource?: LeadSource;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
 
   // Booking Record IDs
   bookingId?: string;
@@ -360,7 +371,7 @@ export interface Payment {
   gateway_response?: Record<string, unknown>;
   currency: string;
   amount: number;
-  payment_status: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+  payment_status: 'Pending' | 'Paid' | 'Failed' | 'Refund Pending' | 'Refunded';
   payment_method?: string;
   receipt_url?: string;
   refund_status?: string;

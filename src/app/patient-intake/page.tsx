@@ -48,7 +48,8 @@ export default async function PatientIntakePage({ searchParams }: { searchParams
     gender: patient.gender || "",
     city: patient.city || "",
     country: patient.country || "",
-    goals: patient.concern ? [patient.concern] : []
+    goals: patient.concern ? [patient.concern] : [],
+    leadSource: patient.latestLeadSource || patient.firstLeadSource || appt.leadSource || undefined,
   } : undefined;
 
   return (

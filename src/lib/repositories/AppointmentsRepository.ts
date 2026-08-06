@@ -1,6 +1,6 @@
 import { IAppointmentsRepository } from './interfaces';
 import { supabase } from '../supabase/client';
-import { Appointment, AppointmentStatus } from '../db';
+import { Appointment, AppointmentStatus, mapLeadSource, isValidLeadSource } from '../db';
 
 type AppointmentRow = {
   id: string;
@@ -77,6 +77,12 @@ export class AppointmentsRepository implements IAppointmentsRepository {
       completedAt: row.completed_at || undefined,
       createdAt: row.created_at,
       
+      leadSource: mapLeadSource((row as any).lead_source),
+      utmSource: (row as any).utm_source || undefined,
+      utmMedium: (row as any).utm_medium || undefined,
+      utmCampaign: (row as any).utm_campaign || undefined,
+      utmContent: (row as any).utm_content || undefined,
+      
       timeline: undefined
     };
   }
@@ -113,6 +119,12 @@ export class AppointmentsRepository implements IAppointmentsRepository {
     if (appointment.whatsappConfirmationSent !== undefined) row.whatsapp_confirmation_sent = appointment.whatsappConfirmationSent;
     if (appointment.calendarInviteSent !== undefined) row.calendar_invite_sent = appointment.calendarInviteSent;
     
+    if (appointment.leadSource !== undefined) (row as any).lead_source = appointment.leadSource;
+    if (appointment.utmSource !== undefined) (row as any).utm_source = appointment.utmSource;
+    if (appointment.utmMedium !== undefined) (row as any).utm_medium = appointment.utmMedium;
+    if (appointment.utmCampaign !== undefined) (row as any).utm_campaign = appointment.utmCampaign;
+    if (appointment.utmContent !== undefined) (row as any).utm_content = appointment.utmContent;
+
     if (appointment.internalNotes !== undefined) row.internal_notes = appointment.internalNotes;
     if (appointment.completedAt !== undefined) row.completed_at = appointment.completedAt;
     if (appointment.createdAt !== undefined) row.created_at = appointment.createdAt;
@@ -121,6 +133,10 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   }
 
   async create(appointment: Appointment): Promise<Appointment> {
+    if (appointment.leadSource && !isValidLeadSource(appointment.leadSource)) {
+      throw new Error(`Invalid lead source provided: ${appointment.leadSource}`);
+    }
+
     const row = this.mapToDb(appointment);
     
     const { data, error } = await supabase
@@ -131,13 +147,17 @@ export class AppointmentsRepository implements IAppointmentsRepository {
 
     if (error) {
       console.error('Error creating appointment:', error);
-      throw new Error('Failed to create appointment');
+      throw new Error(`Failed to create appointment: ${error.message || error.code}`);
     }
 
     return this.mapToDomain(data);
   }
 
   async update(id: string, appointment: Partial<Appointment>): Promise<Appointment> {
+    if (appointment.leadSource && !isValidLeadSource(appointment.leadSource)) {
+      throw new Error(`Invalid lead source provided: ${appointment.leadSource}`);
+    }
+
     const row = this.mapToDb(appointment);
     
     const { data, error } = await supabase
@@ -149,8 +169,8 @@ export class AppointmentsRepository implements IAppointmentsRepository {
       .single();
 
     if (error) {
-      console.error(`Error updating appointment ${id}:`, error);
-      throw new Error('Failed to update appointment');
+      console.error('Error updating appointment:', error);
+      throw new Error(`Failed to update appointment: ${error.message || error.code}`);
     }
 
     return this.mapToDomain(data);

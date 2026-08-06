@@ -53,8 +53,8 @@ export const config = {
     qualification: 'Clinical Dietitian',
     consultationMode: 'Online Video Consultation',
     businessEmail: process.env.CONTACT_EMAIL || 'care@therightfoodplate.in',
-    businessPhone: process.env.CONTACT_PHONE || '+91 99999 99999',
-    whatsappNumber: process.env.CONTACT_WHATSAPP || '+919999999999',
+    businessPhone: process.env.CONTACT_PHONE || '+91 9030938066',
+    whatsappNumber: process.env.CONTACT_WHATSAPP || '+91 9030938066',
     consultationHours: {
       weekdays: 'Monday – Saturday',
       weekdaysTime: '9:00 AM – 5:00 PM'

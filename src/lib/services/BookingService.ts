@@ -73,7 +73,8 @@ export class BookingService {
     patientData: Omit<Patient, 'id' | 'createdAt'>, 
     packageData?: { packageName?: string, packagePrice?: number, [key: string]: string | number | string[] | undefined },
     forceNewPatient?: boolean,
-    forceExistingPatientId?: string
+    forceExistingPatientId?: string,
+    analyticsData?: { leadSource?: any, utmSource?: string, utmMedium?: string, utmCampaign?: string, utmContent?: string }
   ) {
     await this.autoCleanupLocks();
     const context = await this.buildSchedulingContext();
@@ -120,8 +121,11 @@ export class BookingService {
     const assignedEndTime = minsToTime(assignedStartMins + duration);
 
     // Create/Update Patient
-    const patientId = await PatientService.upsertPatient(patientData, forceNewPatient, forceExistingPatientId);
-    
+    const fullPatientData = {
+      ...patientData,
+      leadSource: analyticsData?.leadSource
+    };
+    const patientId = await PatientService.upsertPatient(fullPatientData as any, forceNewPatient, forceExistingPatientId);
     // Cross-verify patient exists via the fully migrated service (not db.json)
     const patientRecord = await PatientService.getPatientById(patientId);
     if (!patientRecord) {
@@ -156,7 +160,12 @@ export class BookingService {
       ],
       ...(packageData || {}),
       paymentStatus: 'Pending',
-      invoiceStatus: 'Pending'
+      invoiceStatus: 'Pending',
+      leadSource: analyticsData?.leadSource,
+      utmSource: analyticsData?.utmSource,
+      utmMedium: analyticsData?.utmMedium,
+      utmCampaign: analyticsData?.utmCampaign,
+      utmContent: analyticsData?.utmContent,
     };
 
     // Persist to Supabase
@@ -179,15 +188,21 @@ export class BookingService {
     // Consultation Lock enforcement: Cannot mark future appointments as Completed
     if (status === 'Completed' || status === 'Consultation Completed') {
       if (!this.isConsultationEditable(appt.date)) {
-        return false; // Silently fail or could throw error
+        throw new Error("Cannot mark a future consultation as Completed.");
       }
     }
 
     const completedAt = (status === 'Completed' || status === 'Consultation Completed') ? new Date().toISOString() : appt.completedAt;
 
+    let newPaymentStatus = appt.paymentStatus;
+    if ((status === 'Cancelled' || status === 'No Show') && appt.paymentStatus === 'Paid') {
+      newPaymentStatus = 'Refunded';
+    }
+
     await DatabaseService.appointments.update(id, {
       status,
-      completedAt
+      completedAt,
+      paymentStatus: newPaymentStatus
     });
 
     if (appt.patientId) {

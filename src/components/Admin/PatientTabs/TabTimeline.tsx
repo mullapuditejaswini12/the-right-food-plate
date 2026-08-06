@@ -1,30 +1,31 @@
 "use client";
 
 import { Patient, Appointment } from "@/lib/db";
+import { motion } from "framer-motion";
+import { fadeIn } from "@/components/Admin/UI/motion";
+import EmptyState from "@/components/Admin/UI/EmptyState";
+import { mapLeadSource } from "@/lib/leadSources";
 
-export default function TabTimeline({ patient, appointments }: { patient: Patient, appointments: Appointment[], onUpdate?: () => void }) {
-  // Combine all timeline events:
-  // 1. Patient.timeline events
-  // 2. Appointment.timeline events
-  // 3. Implied events (Lead created, Appointment booked)
-  
-  type UnifiedEvent = { date: Date, type: string, title: string, desc: string, icon: string, color: string };
+export default function TabTimeline({ patient, appointments, onUpdate }: { patient: Patient, appointments: Appointment[], onUpdate?: () => void }) {
+  type UnifiedEvent = { id: string, date: Date, type: string, title: string, desc: string, icon: string, color: string };
   const events: UnifiedEvent[] = [];
 
   // 1. Base Event
   events.push({
+    id: `creation-${patient.id}`,
     date: new Date(patient.createdAt),
     type: 'creation',
     title: `Patient Record Created`,
-    desc: `Source: ${patient.leadSource || 'Unknown'}`,
-    icon: 'bi-person-plus-fill',
-    color: 'bg-emerald-500'
+    desc: `Source: ${mapLeadSource(patient.leadSource)}`,
+    icon: 'bi-person-check',
+    color: 'bg-indigo-500'
   });
 
   // 2. Explicit Timeline Events
   if (patient.timeline) {
-    patient.timeline.forEach(t => {
+    patient.timeline.forEach((t, i) => {
       events.push({
+        id: `pt-${patient.id}-${i}`,
         date: new Date(t.timestamp),
         type: 'system',
         title: t.action,
@@ -37,71 +38,69 @@ export default function TabTimeline({ patient, appointments }: { patient: Patien
 
   // 3. Appointment Events
   appointments.forEach(a => {
-    // 3a. The booking event itself
     events.push({
+      id: `ab-${a.id}`,
       date: new Date(a.createdAt),
       type: 'appointment_booked',
       title: 'Consultation Booked',
-      desc: `Scheduled for ${new Date(a.date).toLocaleDateString()} at ${a.startTime}`,
+      desc: `${a.packageName || a.consultationType} for ${new Date(a.date).toLocaleDateString()}`,
       icon: 'bi-calendar-plus-fill',
       color: 'bg-amber-500'
     });
     
-    // 3b. The consultation status (completed or scheduled)
-    const today = new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toISOString().split('T')[0];
     
-    if (a.status === 'Completed' && a.date <= today) {
-      // Actually completed in the past/today
+    if (a.status === 'Completed' && a.date <= todayStr) {
       events.push({
+        id: `ac-${a.id}`,
         date: new Date(a.completedAt || `${a.date}T${a.endTime}`),
         type: 'appointment_completed',
         title: 'Consultation Completed',
-        desc: `Package: ${a.packageName}`,
+        desc: `Package: ${a.packageName || a.consultationType}`,
         icon: 'bi-check-circle-fill',
-        color: 'bg-indigo-500'
+        color: 'bg-emerald-500'
       });
-    } else if (a.date > today && a.status !== 'Cancelled') {
-      // Future appointment
+    } else if (a.date > todayStr && a.status !== 'Cancelled') {
       events.push({
+        id: `as-${a.id}`,
         date: new Date(`${a.date}T${a.startTime}`),
         type: 'appointment_scheduled',
         title: 'Upcoming Consultation',
-        desc: `Package: ${a.packageName}`,
+        desc: `Package: ${a.packageName || a.consultationType}`,
         icon: 'bi-calendar-event-fill',
         color: 'bg-teal-500'
       });
     }
 
-    // 3c. Appointment-specific timeline events
     if (a.timeline) {
-      a.timeline.forEach(t => {
-        
+      a.timeline.forEach((t, i) => {
         let icon = 'bi-clock-fill';
         let color = 'bg-gray-400';
         
-        // Add distinct icons/colors based on action text
-        if (t.action.toLowerCase().includes('payment')) {
+        const actionLower = t.action.toLowerCase();
+        if (actionLower.includes('payment')) {
           icon = 'bi-currency-rupee';
-          color = 'bg-emerald-600';
-        } else if (t.action.toLowerCase().includes('measurement')) {
+          color = 'bg-emerald-500';
+        } else if (actionLower.includes('measurement')) {
           icon = 'bi-rulers';
           color = 'bg-primary';
-        } else if (t.action.toLowerCase().includes('diet plan')) {
+        } else if (actionLower.includes('diet plan')) {
           icon = 'bi-card-checklist';
-          color = 'bg-emerald-500';
-        } else if (t.action.toLowerCase().includes('lab report')) {
+          color = 'bg-teal-500';
+        } else if (actionLower.includes('lab report')) {
           icon = 'bi-file-earmark-medical-fill';
           color = 'bg-rose-500';
-        } else if (t.action.toLowerCase().includes('note')) {
+        } else if (actionLower.includes('note')) {
           icon = 'bi-journal-text';
           color = 'bg-blue-500';
         }
 
         events.push({
+          id: `at-${a.id}-${i}`,
           date: new Date(t.timestamp),
           type: 'appt_system',
           title: t.action,
-          desc: `Appt: ${a.id.substring(0,8)}`,
+          desc: `Appt ID: ${a.id.substring(0,8)}`,
           icon,
           color
         });
@@ -111,39 +110,91 @@ export default function TabTimeline({ patient, appointments }: { patient: Patien
 
   const sortedEvents = events.sort((a,b) => b.date.getTime() - a.date.getTime());
 
+  // Group events by day
+  const groupedEvents: { [key: string]: UnifiedEvent[] } = {};
+  
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  sortedEvents.forEach(ev => {
+    const evDate = new Date(ev.date);
+    evDate.setHours(0,0,0,0);
+    
+    let groupKey = '';
+    if (evDate.getTime() === today.getTime()) {
+      groupKey = 'Today';
+    } else if (evDate.getTime() === yesterday.getTime()) {
+      groupKey = 'Yesterday';
+    } else if (evDate.getTime() > today.getTime()) {
+      groupKey = 'Upcoming';
+    } else {
+      groupKey = evDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+    
+    if (!groupedEvents[groupKey]) groupedEvents[groupKey] = [];
+    groupedEvents[groupKey].push(ev);
+  });
+
+  const getRelativeTimeStr = (d: Date) => {
+    const diff = Date.now() - d.getTime();
+    if (diff < 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // Future
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center mb-8">
+    <motion.div variants={fadeIn} initial="initial" animate="animate" className="space-y-6">
+      <div className="flex justify-between items-center mb-6">
         <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] flex items-center gap-2">
           <i className="bi bi-clock-history text-primary"></i> Patient Timeline
         </h3>
       </div>
 
-      <div className="relative border-l-2 border-gray-100 ml-4 space-y-8 pb-8">
-        {sortedEvents.map((ev, i) => (
-          <div key={i} className="relative pl-8">
-            <div className={`absolute -left-[11px] top-1 w-5 h-5 rounded-full ${ev.color} border-4 border-white shadow-sm flex items-center justify-center`}>
-            </div>
-            <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex items-center gap-2">
-                  <i className={`bi ${ev.icon} ${ev.color.replace('bg-', 'text-')}`}></i>
-                  <h4 className="font-bold text-dark text-sm">{ev.title}</h4>
-                </div>
-                <div className="text-xs text-text-muted font-medium bg-gray-50 px-2 py-1 rounded-md">
-                  {ev.date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                </div>
+      {sortedEvents.length === 0 ? (
+        <EmptyState icon="bi-clock-history" title="No history yet" description="Activity will appear here over time." />
+      ) : (
+        <div className="space-y-8">
+          {Object.keys(groupedEvents).map(group => (
+            <div key={group} className="relative">
+              <div className="sticky top-20 z-10 bg-white/90 backdrop-blur-sm py-2 mb-4 border-b border-gray-100 flex items-center gap-3">
+                <div className="text-xs font-bold uppercase tracking-widest text-text-muted">{group}</div>
+                <div className="flex-1 h-px bg-gray-100"></div>
               </div>
-              <p className="text-sm text-text-light">{ev.desc}</p>
-            </div>
-          </div>
-        ))}
 
-        <div className="relative pl-8 opacity-50">
-          <div className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-gray-300 border-4 border-white"></div>
-          <div className="text-sm font-bold text-gray-400">Beginning of Time</div>
+              <div className="relative border-l-2 border-gray-100 ml-4 space-y-6 pb-2">
+                {groupedEvents[group].map((ev) => (
+                  <div key={ev.id} className="relative pl-8 group">
+                    <div className={`absolute -left-[11px] top-1 w-5 h-5 rounded-full ${ev.color} border-4 border-white shadow-sm flex items-center justify-center transition-transform group-hover:scale-110`}>
+                    </div>
+                    <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                      <div className="flex justify-between items-start mb-1.5">
+                        <div className="flex items-center gap-2">
+                          <i className={`bi ${ev.icon} ${ev.color.replace('bg-', 'text-')}`}></i>
+                          <h4 className="font-bold text-dark text-sm">{ev.title}</h4>
+                        </div>
+                        <div className="text-xs text-text-muted font-medium bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100" title={ev.date.toLocaleString()}>
+                          {getRelativeTimeStr(ev.date)}
+                        </div>
+                      </div>
+                      <p className="text-sm text-text-light">{ev.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+          
+          <div className="relative border-l-2 border-gray-100 ml-4 pl-8 pt-2 opacity-50">
+            <div className="absolute -left-[9px] top-3 w-4 h-4 rounded-full bg-gray-300 border-4 border-white"></div>
+            <div className="text-sm font-bold text-gray-400">Beginning of Time</div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </motion.div>
   );
 }

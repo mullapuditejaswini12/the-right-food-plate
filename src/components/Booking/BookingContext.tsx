@@ -58,6 +58,24 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [forceNewPatient, setForceNewPatient] = useState(false);
   const [forceExistingPatientId, setForceExistingPatientId] = useState<string | null>(null);
 
+  // Hash Routing for Auto-Open Modal
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const handleHashChange = () => {
+        if (window.location.hash.includes('book')) {
+          setIsOpen(true);
+        }
+      };
+      
+      // Check on mount
+      handleHashChange();
+      
+      // Listen for hash changes during client-side navigation
+      window.addEventListener('hashchange', handleHashChange);
+      return () => window.removeEventListener('hashchange', handleHashChange);
+    }
+  }, []);
+
   // Session Recovery
   useEffect(() => {
     try {

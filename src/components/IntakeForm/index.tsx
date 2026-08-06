@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { submitIntakeFormAction } from "@/app/actions/booking";
-import { PatientSource, PatientStatus, Patient } from "@/lib/db";
+import { Patient, PatientStatus } from "@/lib/db";
+import { LeadSource as PatientSource, mapLeadSource } from "@/lib/leadSources";
 
 const medicalConditionOptions = [
   "Diabetes", "PCOS", "Pregnancy", "Thyroid", "Hypertension", 
@@ -178,6 +179,14 @@ export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess
     setIsSubmitting(true);
     setError("");
 
+    const searchParams = new URLSearchParams(window.location.search);
+    const sourceParam = searchParams.get('source') || searchParams.get('utm_source');
+    
+    // Validate source against LEAD_SOURCES (or fallback to defaultSource)
+    // Precedence: 1. Existing patient's leadSource, 2. URL params, 3. defaultSource
+    const rawSource = prefillData?.leadSource || sourceParam || defaultSource;
+    const leadSource = mapLeadSource(rawSource as string);
+
     const payload = {
       ...formData,
       appointmentId: prefillData?.appointmentId,
@@ -185,14 +194,17 @@ export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess
       age: ageNum,
       heightCm: hCm,
       weightKg: weightNum,
+      height: formData.height,
+      weight: formData.weight,
       bmi: parseFloat(formData.bmi.toString()) || undefined,
       medicalCondition: formData.medicalConditions.join(", "),
+      medicalConditions: formData.medicalConditions,
       notes: "",
-      leadSource: defaultSource,
+      leadSource,
       status: 'Lead' as PatientStatus,
     };
 
-    const res = await submitIntakeFormAction(payload);
+    const res = await submitIntakeFormAction(payload as any);
     
     if (res.success) {
       localStorage.removeItem("intakeDraft");

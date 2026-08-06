@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AppointmentStatus, Patient, ScheduleOverride, Settings, Appointment, Invoice } from "@/lib/db";
+import { AppointmentStatus, Patient, ScheduleOverride, Settings, Appointment, Invoice, mapLeadSource } from "@/lib/db";
 import { generateSlotsForDate as fetchEngineAvailability, getMonthStatus as getEngineMonthStatus, GeneratedSlot } from "@/lib/scheduling";
 import { BookingService } from "@/lib/services/BookingService";
 import { PatientService } from "@/lib/services/PatientService";
@@ -34,7 +34,8 @@ export async function createPendingAppointment(
   patientData: Omit<Patient, 'id' | 'createdAt'>,
   packageData?: { packageName: string, packagePrice: number, consultationType: string, optionalAddons?: string[], discount?: number },
   forceNewPatient?: boolean,
-  forceExistingPatientId?: string
+  forceExistingPatientId?: string,
+  analyticsData?: { leadSource?: any, utmSource?: string, utmMedium?: string, utmCampaign?: string, utmContent?: string }
 ) {
   try {
     // Artificial delay for UX
@@ -49,17 +50,18 @@ export async function createPendingAppointment(
     }
 
     const result = await BookingService.initiateBookingLock(
-      date, 
-      blockStartTime, 
-      blockEndTime, 
-      patientData, 
+      date,
+      blockStartTime,
+      blockEndTime,
+      patientData,
       packageData,
       forceNewPatient,
-      forceExistingPatientId
+      forceExistingPatientId,
+      analyticsData
     );
-    
+
     // We do NOT revalidatePath yet because it's only pending.
-    
+
     return result;
   } catch (error: unknown) {
     console.error("[ACTION] Booking error:", error);
@@ -81,9 +83,9 @@ export async function verifyPaymentWebhook(appointmentId: string, reservationTok
   try {
     const result = await BookingService.verifyPayment(appointmentId, reservationToken, status);
     if (!result.success) return result;
-    
+
     revalidatePath("/admin");
-    
+
     return { success: true };
   } catch (e: unknown) {
     console.error("[verifyPaymentWebhook] Error:", e);
@@ -95,37 +97,39 @@ export async function checkDuplicatePatientAction(phone: string, email: string) 
   const allPatients = await PatientService.getAllPatients();
   const sanitizedPhone = phone.trim();
   const sanitizedEmail = email ? email.toLowerCase().trim() : '';
-  
+
   // Step 1: Check by Phone
   const phoneMatch = allPatients.find((p: Patient) => p.phone === sanitizedPhone);
-  
+
   // Step 2: Check by Email
-  const emailMatch = sanitizedEmail 
-    ? allPatients.find((p: Patient) => p.email && p.email.toLowerCase() === sanitizedEmail) 
+  const emailMatch = sanitizedEmail
+    ? allPatients.find((p: Patient) => p.email && p.email.toLowerCase() === sanitizedEmail)
     : null;
-  
+
   // Case A: Same Phone AND Same Email → same patient → auto-link (no warning needed)
   if (phoneMatch && emailMatch && phoneMatch.id === emailMatch.id) {
     return { duplicate: true, autoLink: true, patient: phoneMatch, matchedOn: 'Phone & Email' };
   }
-  
+
   // Case A variant: Phone matches, no email match → auto-link
   if (phoneMatch && !emailMatch) {
     return { duplicate: true, autoLink: true, patient: phoneMatch, matchedOn: 'Phone' };
   }
-  
+
   // Case A variant: Email matches, no phone match → auto-link
   if (!phoneMatch && emailMatch) {
     return { duplicate: true, autoLink: true, patient: emailMatch, matchedOn: 'Email' };
   }
-  
+
   // Case B/C: Conflicting matches — phone matches one patient, email matches another
   // Return the phone match as primary (phone has higher priority)
   if (phoneMatch && emailMatch && phoneMatch.id !== emailMatch.id) {
-    return { duplicate: true, autoLink: false, patient: phoneMatch, matchedOn: 'Phone', 
-             conflictPatient: emailMatch, conflictField: 'Email' };
+    return {
+      duplicate: true, autoLink: false, patient: phoneMatch, matchedOn: 'Phone',
+      conflictPatient: emailMatch, conflictField: 'Email'
+    };
   }
-  
+
   // Case D/E: No phone or email match → no duplicate
   return { duplicate: false };
 }
@@ -140,30 +144,34 @@ export async function fetchMonthStatus(year: number, month: number) {
   return getEngineMonthStatus(year, month, context);
 }
 
-  export async function fetchDashboardData() {
-    try {
-      return await BookingService.getDashboardData();
-    } catch (error) {
-      console.error("[ACTION] Dashboard data fetch error:", error);
-      return { appointments: [], patients: [], settings: null, overrides: [], invoices: [], recommendations: [] };
+export async function fetchDashboardData() {
+  try {
+    return await BookingService.getDashboardData();
+  } catch (error) {
+    console.error("[ACTION] Dashboard data fetch error:", error);
+    return { appointments: [], patients: [], settings: null, overrides: [], invoices: [], recommendations: [] };
   }
 }
 
 export async function updateAppointmentStatusAction(id: string, status: AppointmentStatus) {
-  if (!id || !status) return false;
-  const success = await BookingService.updateStatus(id, status);
-  if (success) {
-    await AuditService.log(`Status changed to ${status}`, 'Appointment', id, 'Admin');
-    revalidatePath("/admin");
+  if (!id || !status) return { success: false, error: "Missing required fields" };
+  try {
+    const success = await BookingService.updateStatus(id, status);
+    if (success) {
+      await AuditService.log(`Status changed to ${status}`, 'Appointment', id, 'Admin');
+      revalidatePath("/admin");
+    }
+    return { success };
+  } catch (e: any) {
+    return { success: false, error: e.message || "Failed to update status" };
   }
-  return success;
 }
 
 export async function updatePaymentStatusAction(id: string, paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded') {
   if (!id || !paymentStatus) return false;
   const appointment = await BookingService.getAppointment(id);
   if (!appointment) return false;
-  
+
   const success = await BookingService.updatePaymentStatus(id, paymentStatus);
   if (success) {
     revalidatePath("/admin");
@@ -236,7 +244,7 @@ export async function fetchAppointmentDetails(id: string) {
   if (!id) return null;
   const appointment = await BookingService.getAppointment(id);
   if (!appointment) return null;
-  
+
   const patient = await PatientService.getPatientById(appointment.patientId);
   return { ...appointment, patient };
 }
@@ -250,10 +258,10 @@ export async function addInternalNoteAction(id: string, notes: string) {
 
 export async function editAppointmentPatientAction(appointmentId: string, updatedPatientData: Partial<Patient>) {
   if (!appointmentId || !updatedPatientData) return false;
-  
+
   const appointment = await BookingService.getAppointment(appointmentId);
   if (!appointment) return false;
-  
+
   const success = await PatientService.updatePatient(appointment.patientId, updatedPatientData);
   if (success) {
     // Add timeline event
@@ -275,7 +283,7 @@ export async function rescheduleAppointmentAction(
   if (!appointmentId || !newDate || !newBlockStartTime || !newBlockEndTime) {
     return { success: false, error: "Missing required parameters." };
   }
-  
+
   const result = await BookingService.rescheduleAppointment(appointmentId, newDate, newBlockStartTime, newBlockEndTime);
   if (result.success) {
     revalidatePath(`/admin/appointments/${appointmentId}`);
@@ -286,13 +294,13 @@ export async function rescheduleAppointmentAction(
 
 export async function bulkUpdateStatusAction(ids: string[], status: AppointmentStatus) {
   if (!Array.isArray(ids) || !status) return false;
-  
+
   let updated = false;
   for (const id of ids) {
     const success = await BookingService.updateStatus(id, status);
     if (success) updated = true;
   }
-  
+
   if (updated) {
     revalidatePath("/admin");
     return true;
@@ -302,13 +310,13 @@ export async function bulkUpdateStatusAction(ids: string[], status: AppointmentS
 
 export async function bulkDeleteAppointmentsAction(ids: string[]) {
   if (!Array.isArray(ids)) return false;
-  
+
   let deleted = false;
   for (const id of ids) {
     const success = await BookingService.deleteAppointment(id);
     if (success) deleted = true;
   }
-  
+
   if (deleted) {
     revalidatePath("/admin");
     return true;
@@ -327,21 +335,21 @@ export async function submitIntakeFormAction(payload: Partial<Patient> & { patie
     }
 
     let patientId = payload.patientId;
-    
+
     // Create/update the patient profile
     const patientData = {
       ...payload,
-      leadSource: payload.leadSource || 'Website Intake',
+      leadSource: mapLeadSource(payload.leadSource as string),
       status: payload.status || 'Lead'
     };
-    
+
     if (patientId) {
       // Just update demographic & lifestyle details
-      await PatientService.updatePatient(patientId, patientData);
+      await PatientService.updatePatient(patientId, patientData as Partial<Patient>);
     } else {
       patientId = await PatientService.upsertPatient(patientData as Omit<Patient, "id" | "createdAt">);
     }
-    
+
     // Add new Measurement record
     await PatientService.addMeasurement({
       id: crypto.randomUUID(),
@@ -352,10 +360,10 @@ export async function submitIntakeFormAction(payload: Partial<Patient> & { patie
       weight: payload.weightKg || 0,
       bmi: payload.bmi,
     });
-    
+
     revalidatePath("/admin/patients");
     revalidatePath("/admin");
-    
+
     return { success: true, patientId };
   } catch (error: unknown) {
     console.error("[ACTION] Intake Form error:", error);

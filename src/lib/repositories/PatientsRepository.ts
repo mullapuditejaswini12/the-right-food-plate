@@ -1,6 +1,6 @@
 import { IPatientsRepository } from './interfaces';
 import { supabase } from '../supabase/client';
-import { Patient, PatientSource, PatientStatus } from '../db';
+import { Patient, PatientSource, PatientStatus, mapLeadSource, isValidLeadSource } from '../db';
 
 type PatientRow = {
   id: string;
@@ -75,7 +75,9 @@ export class PatientsRepository implements IPatientsRepository {
       notes: row.notes || '',
       additionalNotes: row.additional_notes || undefined,
       
-      leadSource: (row.lead_source as PatientSource) || 'Unknown',
+      leadSource: mapLeadSource(row.lead_source),
+      firstLeadSource: (row as any).first_lead_source ? mapLeadSource((row as any).first_lead_source) : undefined,
+      latestLeadSource: (row as any).latest_lead_source ? mapLeadSource((row as any).latest_lead_source) : undefined,
       status: (row.status as PatientStatus) || 'Lead',
       lastVisit: row.last_visit || undefined,
       nextAppointment: row.next_appointment || undefined,
@@ -131,6 +133,9 @@ export class PatientsRepository implements IPatientsRepository {
     if (patient.additionalNotes !== undefined) row.additional_notes = patient.additionalNotes;
     
     if (patient.leadSource !== undefined) row.lead_source = patient.leadSource;
+    if (patient.firstLeadSource !== undefined) (row as any).first_lead_source = patient.firstLeadSource;
+    if (patient.latestLeadSource !== undefined) (row as any).latest_lead_source = patient.latestLeadSource;
+    
     if (patient.status !== undefined) row.status = patient.status;
     if (patient.lastVisit !== undefined) row.last_visit = patient.lastVisit;
     if (patient.nextAppointment !== undefined) row.next_appointment = patient.nextAppointment;
@@ -211,6 +216,16 @@ export class PatientsRepository implements IPatientsRepository {
   }
 
   async create(patient: Patient): Promise<Patient> {
+    if (patient.leadSource && !isValidLeadSource(patient.leadSource)) {
+      throw new Error(`Invalid lead source provided: ${patient.leadSource}`);
+    }
+    if (patient.firstLeadSource && !isValidLeadSource(patient.firstLeadSource)) {
+      throw new Error(`Invalid first lead source provided: ${patient.firstLeadSource}`);
+    }
+    if (patient.latestLeadSource && !isValidLeadSource(patient.latestLeadSource)) {
+      throw new Error(`Invalid latest lead source provided: ${patient.latestLeadSource}`);
+    }
+
     const row = this.mapToDb(patient);
     
     const { data, error } = await supabase
@@ -221,14 +236,31 @@ export class PatientsRepository implements IPatientsRepository {
 
     if (error) {
       console.error('Error creating patient:', error);
-      throw new Error('Failed to create patient');
+      throw new Error(`Failed to create patient: ${error.message || error.code}`);
     }
 
     return this.mapToDomain(data);
   }
 
   async update(id: string, patient: Partial<Patient>): Promise<Patient> {
+    if (patient.leadSource && !isValidLeadSource(patient.leadSource)) {
+      throw new Error(`Invalid lead source provided: ${patient.leadSource}`);
+    }
+    if (patient.firstLeadSource && !isValidLeadSource(patient.firstLeadSource)) {
+      throw new Error(`Invalid first lead source provided: ${patient.firstLeadSource}`);
+    }
+    if (patient.latestLeadSource && !isValidLeadSource(patient.latestLeadSource)) {
+      throw new Error(`Invalid latest lead source provided: ${patient.latestLeadSource}`);
+    }
+
     const row = this.mapToDb(patient);
+    
+    // Do not attempt to update if the mapped row is entirely empty
+    if (Object.keys(row).length === 0) {
+      const existing = await this.findById(id);
+      if (!existing) throw new Error("Patient not found for empty update");
+      return existing;
+    }
     
     const { data, error } = await supabase
       .from('patients')
@@ -240,7 +272,7 @@ export class PatientsRepository implements IPatientsRepository {
 
     if (error) {
       console.error(`Error updating patient ${id}:`, error);
-      throw new Error('Failed to update patient');
+      throw new Error(`Failed to update patient: ${error.message || error.code}`);
     }
 
     return this.mapToDomain(data);

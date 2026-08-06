@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBooking } from "./BookingContext";
 import { createPendingAppointment } from "@/app/actions/booking";
+import { mapLeadSource } from "@/lib/leadSources";
 
 export default function Step4Confirmation() {
   const { 
@@ -42,6 +43,20 @@ export default function Step4Confirmation() {
       optionalAddons: selectedAddons,
     } : undefined;
 
+    const searchParams = new URLSearchParams(window.location.search);
+    const sourceParam = searchParams.get('source') || searchParams.get('utm_source');
+    
+    // Validate source using canonical mapLeadSource
+    const leadSource = mapLeadSource(sourceParam);
+
+    const analyticsData = {
+      leadSource,
+      utmSource: searchParams.get('utm_source') || undefined,
+      utmMedium: searchParams.get('utm_medium') || undefined,
+      utmCampaign: searchParams.get('utm_campaign') || undefined,
+      utmContent: searchParams.get('utm_content') || undefined,
+    };
+
     const response = await createPendingAppointment(
       dateStr, 
       startTime, 
@@ -49,7 +64,8 @@ export default function Step4Confirmation() {
       patientData as unknown as Parameters<typeof createPendingAppointment>[3], 
       packageData,
       forceNewPatient,
-      forceExistingPatientId || undefined
+      forceExistingPatientId || undefined,
+      analyticsData
     );
 
     if (response.success && response.appointment && response.reservationToken && response.bookingReference) {
