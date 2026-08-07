@@ -16,13 +16,13 @@ export const config = {
   },
 
   admin: {
-    // We expect a hashed password in production, fallback to a local hash of 'admin123'
-    passwordHash: process.env.ADMIN_PASSWORD_HASH || '$2a$10$XUfX4D4N1mK4Qc5fWqN9LOHa7gD8dF3Xg6HqW1hXfQ9pB5Xw2bF.G',
+    username: process.env.ADMIN_USERNAME || '',
+    passwordHash: process.env.ADMIN_PASSWORD_HASH || '',
   },
 
   session: {
     // Secret for signing cookies
-    secret: process.env.SESSION_SECRET || 'e7b4e548817b9b1e938cd48529d3eb74005ea27b9c9f6d6c91350a2bd71536ac',
+    secret: process.env.SESSION_SECRET || '',
     // 1 week duration in seconds
     maxAge: 60 * 60 * 24 * 7,
   },

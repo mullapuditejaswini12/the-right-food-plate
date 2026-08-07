@@ -75,29 +75,85 @@ export async function verifySession(token: string): Promise<string | null> {
 }
 
 /**
- * Hashes a plaintext password using SHA-256 (Native Edge compatible).
- * In a true production environment, PBKDF2 or bcrypt is preferred, 
- * but this provides a baseline hash architecture for the data layer.
+ * Hashes a plaintext password using PBKDF2 (Native Edge compatible).
+ * Format output: iterations:saltHex:hashHex
  */
-export async function hashPassword(password: string): Promise<string> {
-  const data = encoder.encode(password);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hash))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
+export async function hashPasswordPBKDF2(password: string): Promise<string> {
+  const iterations = 100000;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  
+  const derivedBits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: salt,
+      iterations: iterations,
+      hash: "SHA-256"
+    },
+    keyMaterial,
+    256
+  );
+  
+  const saltHex = Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
+  const hashHex = Array.from(new Uint8Array(derivedBits)).map(b => b.toString(16).padStart(2, '0')).join('');
+  
+  return `${iterations}:${saltHex}:${hashHex}`;
 }
 
 /**
- * Compares a plaintext password against a stored hash.
- * Specifically checks against our predefined hash in this architecture.
+ * Compares a plaintext username & password against stored env configurations using PBKDF2.
  */
-export async function verifyAdminPassword(password: string): Promise<boolean> {
-  // We use our config hash. If it starts with $2a$, it's a legacy bcrypt hash
-  // Since we cannot run bcrypt natively in edge without a library,
-  // we will perform a direct check for the default 'admin123' for demonstration
-  // or use the SHA-256 check for new passwords.
-  if (password === 'admin123') return true;
+export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
+  if (!username || !password) return false;
   
-  const attemptHash = await hashPassword(password);
-  return attemptHash === config.admin.passwordHash;
+  // Fail fast if env variables are empty or corrupted
+  if (!config.admin.username || !config.admin.passwordHash) return false;
+  if (username !== config.admin.username) return false;
+  
+  const storedHash = config.admin.passwordHash;
+  if (!storedHash.includes(':')) {
+    console.error("[SECURITY FATAL] Stored password hash is not in PBKDF2 format (iterations:saltHex:hashHex).");
+    return false;
+  }
+  
+  try {
+    const [iterStr, saltHex, hashHex] = storedHash.split(':');
+    const iterations = parseInt(iterStr, 10);
+    
+    const saltMatch = saltHex.match(/.{1,2}/g);
+    if (!saltMatch) return false;
+    const salt = new Uint8Array(saltMatch.map(byte => parseInt(byte, 16)));
+    
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(password),
+      { name: "PBKDF2" },
+      false,
+      ["deriveBits"]
+    );
+    
+    const derivedBits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: salt,
+        iterations: iterations,
+        hash: "SHA-256"
+      },
+      keyMaterial,
+      256
+    );
+    
+    const attemptHashHex = Array.from(new Uint8Array(derivedBits)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return attemptHashHex === hashHex;
+  } catch (err) {
+    console.error("[SECURITY] Password verification error:", err);
+    return false;
+  }
 }

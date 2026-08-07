@@ -6,7 +6,16 @@ export class AuditService {
     action: string,
     entityType: AuditLog['entityType'],
     entityId: string,
-    author: string = 'System'
+    author: string = 'System',
+    metadata?: {
+      requestId?: string;
+      correlationId?: string;
+      oldValue?: any;
+      newValue?: any;
+      ipAddress?: string;
+      userAgent?: string;
+      status?: string;
+    }
   ) {
     const newLog: AuditLog = {
       id: crypto.randomUUID(),
@@ -14,7 +23,8 @@ export class AuditService {
       action,
       entityType,
       entityId,
-      author
+      author,
+      ...metadata
     };
 
     await DatabaseService.auditLogs.create(newLog);

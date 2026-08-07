@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { loginAction } from "@/app/actions/auth";
 
 export default function AdminLogin() {
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -16,7 +17,7 @@ export default function AdminLogin() {
     setIsLoading(true);
     setError("");
 
-    const res = await loginAction(password);
+    const res = await loginAction(username, password);
     
     if (res.success) {
       router.push("/admin");
@@ -42,6 +43,17 @@ export default function AdminLogin() {
         </div>
 
         <form onSubmit={handleLogin}>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-dark mb-2 ml-1">Username</label>
+            <input
+              type="text"
+              placeholder="Enter administrative username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full px-5 py-3.5 rounded-2xl border border-gray-200 focus:border-primary bg-gray-50/50 focus:bg-white outline-none transition-all shadow-sm"
+              disabled={isLoading}
+            />
+          </div>
           <div className="mb-6">
             <label className="block text-sm font-medium text-dark mb-2 ml-1">Password</label>
             <input

@@ -43,7 +43,9 @@ export async function middleware(request: NextRequest) {
     if (!payload) {
       // Session forged, expired, or malformed
       console.warn(`[SECURITY] Invalid session attempt blocked from IP: ${request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'}`);
-      return NextResponse.redirect(new URL('/admin/login', request.url));
+      const response = NextResponse.redirect(new URL('/admin/login', request.url));
+      response.cookies.delete('admin_session');
+      return response;
     }
   }
 

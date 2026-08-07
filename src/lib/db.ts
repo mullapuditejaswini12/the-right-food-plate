@@ -234,6 +234,13 @@ export interface AuditLog {
   entityType: 'Recommendation' | 'Invoice' | 'Payment' | 'Service' | 'Patient' | 'Appointment';
   entityId: string;
   author: string;
+  requestId?: string;
+  correlationId?: string;
+  oldValue?: any;
+  newValue?: any;
+  ipAddress?: string;
+  userAgent?: string;
+  status?: string;
 }
 
 export interface WorkingDay {

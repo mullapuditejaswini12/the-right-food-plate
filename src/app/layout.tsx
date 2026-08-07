@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@/lib/env-validator";
 import "./globals.css";
 import { BookingProvider } from "@/components/Booking/BookingContext";
 import BookingModal from "@/components/Booking/BookingModal";

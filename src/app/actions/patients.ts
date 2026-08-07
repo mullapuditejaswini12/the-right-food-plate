@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { PatientService } from "@/lib/services/PatientService";
 import { Measurement, LabReport, DietPlan, ConsultationNote } from "@/lib/db";
+import { requireAdmin } from "./auth";
 
 export async function fetchPatientData(id: string) {
   try {
+    await requireAdmin();
     const patient = await PatientService.getPatientById(id);
     return patient;
   } catch {
@@ -15,6 +17,7 @@ export async function fetchPatientData(id: string) {
 
 export async function fetchMeasurements(patientId: string) {
   try {
+    await requireAdmin();
     const measurements = await PatientService.getMeasurements(patientId);
     return measurements;
   } catch (error) {
@@ -24,12 +27,14 @@ export async function fetchMeasurements(patientId: string) {
 }
 
 export async function updatePatientTagsAction(id: string, tags: string[]) {
+  await requireAdmin();
   const success = await PatientService.updatePatient(id, { tags });
   if (success) revalidatePath(`/admin/patients/${id}`);
   return success;
 }
 
 export async function updatePatientStatusAction(id: string, status: string) {
+  await requireAdmin();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const success = await PatientService.updatePatient(id, { status: status as any });
   if (success) {
@@ -41,6 +46,7 @@ export async function updatePatientStatusAction(id: string, status: string) {
 }
 
 export async function addTimelineEventAction(patientId: string, actionDesc: string) {
+  await requireAdmin();
   const success = await PatientService.addTimelineEvent(patientId, actionDesc, "System / Admin");
   if (success) revalidatePath(`/admin/patients/${patientId}`);
   return success;
@@ -51,6 +57,7 @@ export async function addTimelineEventAction(patientId: string, actionDesc: stri
 // ==========================================
 
 export async function addMeasurementAction(patientId: string, measurement: Omit<Measurement, 'id'>, appointmentId?: string) {
+  await requireAdmin();
   const newMeasurement: Measurement = {
     ...measurement,
     id: crypto.randomUUID(),
@@ -68,6 +75,7 @@ export async function addMeasurementAction(patientId: string, measurement: Omit<
 }
 
 export async function deleteMeasurementAction(patientId: string, measurementId: string) {
+  await requireAdmin();
   const success = await PatientService.deleteMeasurement(measurementId);
   if (success) {
     await PatientService.addTimelineEvent(patientId, `Measurement deleted.`);
@@ -81,6 +89,7 @@ export async function deleteMeasurementAction(patientId: string, measurementId: 
 // ==========================================
 
 export async function addLabReportAction(patientId: string, report: Omit<LabReport, 'id'>, appointmentId?: string) {
+  await requireAdmin();
   const newReport: LabReport = {
     ...report,
     id: crypto.randomUUID(),
@@ -97,6 +106,7 @@ export async function addLabReportAction(patientId: string, report: Omit<LabRepo
 }
 
 export async function deleteLabReportAction(patientId: string, reportId: string) {
+  await requireAdmin();
   const success = await PatientService.deleteLabReport(reportId);
   if (success) {
     await PatientService.addTimelineEvent(patientId, `Lab Report deleted.`);
@@ -110,6 +120,7 @@ export async function deleteLabReportAction(patientId: string, reportId: string)
 // ==========================================
 
 export async function addDietPlanAction(patientId: string, plan: Omit<DietPlan, 'id' | 'createdAt'>, appointmentId?: string) {
+  await requireAdmin();
   const newPlan: DietPlan = {
     ...plan,
     id: crypto.randomUUID(),
@@ -127,6 +138,7 @@ export async function addDietPlanAction(patientId: string, plan: Omit<DietPlan, 
 }
 
 export async function updateDietPlanStatusAction(patientId: string, planId: string, status: 'Active' | 'Archived') {
+  await requireAdmin();
   const success = await PatientService.updateDietPlanStatus(planId, status);
   if (success) {
     await PatientService.addTimelineEvent(patientId, `Diet Plan status changed to ${status}.`);
@@ -136,6 +148,7 @@ export async function updateDietPlanStatusAction(patientId: string, planId: stri
 }
 
 export async function deleteDietPlanAction(patientId: string, planId: string) {
+  await requireAdmin();
   const success = await PatientService.deleteDietPlan(planId);
   if (success) {
     await PatientService.addTimelineEvent(patientId, `Diet Plan deleted.`);
@@ -149,6 +162,7 @@ export async function deleteDietPlanAction(patientId: string, planId: string) {
 // ==========================================
 
 export async function addConsultationNoteAction(patientId: string, note: Omit<ConsultationNote, 'id' | 'date'>, appointmentId?: string) {
+  await requireAdmin();
   const newNote: ConsultationNote = {
     ...note,
     id: crypto.randomUUID(),
@@ -166,6 +180,7 @@ export async function addConsultationNoteAction(patientId: string, note: Omit<Co
 }
 
 export async function deleteConsultationNoteAction(patientId: string, noteId: string) {
+  await requireAdmin();
   const success = await PatientService.deleteConsultationNote(noteId);
   if (success) {
     await PatientService.addTimelineEvent(patientId, `Consultation Note deleted.`);
@@ -187,6 +202,7 @@ export async function generateInvoiceAction(
   consultationCredit: number,
   appointmentId?: string
 ) {
+  await requireAdmin();
   // 1. Create the Recommendation
   const rec = await PatientService.createRecommendation(patientId, packageId, appointmentId);
   
@@ -208,6 +224,7 @@ export async function generateInvoiceAction(
 }
 
 export async function withdrawRecommendationAction(recId: string, invId?: string) {
+  await requireAdmin();
   // 1. Update Rec Status
   await PatientService.updateRecommendationStatus(recId, 'Withdrawn');
   

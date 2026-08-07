@@ -209,7 +209,7 @@ export default function Footer() {
               <Link href="/terms-and-policies" className="hover:text-white transition-colors">
                 Terms & Policies
               </Link>
-              <Link href="/staff" className="hover:text-primary transition-colors ml-2 border-l border-white/10 pl-6 flex items-center gap-2">
+              <Link href="/admin/login" className="hover:text-primary transition-colors ml-2 border-l border-white/10 pl-6 flex items-center gap-2">
                 <i className="bi bi-lock-fill text-xs" />
                 Admin Login
               </Link>

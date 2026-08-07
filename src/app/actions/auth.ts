@@ -2,23 +2,37 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { verifyAdminPassword, signSession } from "@/lib/security";
+import { verifyAdminCredentials, signSession, verifySession } from "@/lib/security";
 import { config } from "@/lib/config";
 
-export async function loginAction(password: string) {
+import { checkLockout, recordFailedAttempt, resetLockout } from "@/lib/lockout";
+
+export async function loginAction(username?: string, password?: string) {
+  // Check lockout status BEFORE any validation
+  const lockoutStatus = checkLockout();
+  if (lockoutStatus.locked) {
+    return { success: false, error: lockoutStatus.message };
+  }
+
   // Validate input
-  if (!password || typeof password !== 'string') {
-    return { success: false, error: "Invalid password format" };
+  if (!username || typeof username !== 'string' || !password || typeof password !== 'string') {
+    recordFailedAttempt();
+    return { success: false, error: "Invalid credentials" };
   }
 
   // Securely verify password hash
-  const isValid = await verifyAdminPassword(password);
+  const isValid = await verifyAdminCredentials(username, password);
   
   if (isValid) {
+    // Reset lockout counter on successful login
+    resetLockout();
+
     // Generate a cryptographically signed session token
+    const sessionId = crypto.randomUUID();
     const token = await signSession(JSON.stringify({
-      user: 'admin',
+      user: username,
       role: 'superadmin',
+      sessionId: sessionId,
       exp: Date.now() + (config.session.maxAge * 1000)
     }));
 
@@ -38,7 +52,15 @@ export async function loginAction(password: string) {
     return { success: true };
   }
   
-  // Log auth failure
+  // Log auth failure and record attempt
+  recordFailedAttempt();
+  
+  // Check if this attempt triggered a lockout
+  const newLockoutStatus = checkLockout();
+  if (newLockoutStatus.locked) {
+    return { success: false, error: newLockoutStatus.message };
+  }
+  
   console.warn(`[AUTH] Failed login attempt at ${new Date().toISOString()}`);
   return { success: false, error: "Invalid credentials" };
 }
@@ -48,4 +70,25 @@ export async function logoutAction() {
   cookieStore.delete("admin_session");
   console.log(`[AUTH] Admin logout at ${new Date().toISOString()}`);
   redirect("/admin/login");
+}
+
+export async function requireAdmin() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("admin_session")?.value;
+  if (!token) {
+    redirect("/admin/login");
+  }
+  
+  const payloadStr = await verifySession(token);
+  if (!payloadStr) {
+    cookieStore.delete("admin_session");
+    redirect("/admin/login");
+  }
+  
+  try {
+    return JSON.parse(payloadStr);
+  } catch (error) {
+    cookieStore.delete("admin_session");
+    redirect("/admin/login");
+  }
 }

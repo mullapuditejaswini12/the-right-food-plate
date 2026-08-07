@@ -12,6 +12,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Close mobile menu on Escape key
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [mobileMenuOpen]);
+
   if (pathname === '/admin/login') {
     return <>{children}</>;
   }
@@ -26,14 +35,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   else if (pathname.startsWith('/admin/availability')) pageTitle = "Availability Manager";
   else if (pathname.startsWith('/admin/settings')) pageTitle = "Practice Settings";
 
-  // Close mobile menu on Escape key
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mobileMenuOpen) setMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [mobileMenuOpen]);
 
   const navLinks = [
     { href: '/admin', label: 'Dashboard', icon: 'bi-grid-1x2', section: 'Overview', match: (p: string) => p === '/admin' || p.startsWith('/admin/appointments') },

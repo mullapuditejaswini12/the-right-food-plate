@@ -10,6 +10,7 @@ import { SettingsService } from "@/lib/services/SettingsService";
 import { PaymentAdapter } from "@/lib/services/PaymentAdapter";
 import { AuditService } from "@/lib/services/AuditService";
 import { config } from "@/lib/config";
+import { requireAdmin } from "./auth";
 
 // ==========================================
 // CLIENT FACING (Booking Modal)
@@ -139,6 +140,7 @@ export async function checkDuplicatePatientAction(phone: string, email: string) 
 // ==========================================
 
 export async function fetchMonthStatus(year: number, month: number) {
+  await requireAdmin();
   if (typeof year !== 'number' || typeof month !== 'number') return {};
   const context = await BookingService.buildSchedulingContext();
   return getEngineMonthStatus(year, month, context);
@@ -146,6 +148,7 @@ export async function fetchMonthStatus(year: number, month: number) {
 
 export async function fetchDashboardData() {
   try {
+    await requireAdmin();
     return await BookingService.getDashboardData();
   } catch (error) {
     console.error("[ACTION] Dashboard data fetch error:", error);
@@ -154,6 +157,7 @@ export async function fetchDashboardData() {
 }
 
 export async function updateAppointmentStatusAction(id: string, status: AppointmentStatus) {
+  await requireAdmin();
   if (!id || !status) return { success: false, error: "Missing required fields" };
   try {
     const success = await BookingService.updateStatus(id, status);
@@ -168,6 +172,7 @@ export async function updateAppointmentStatusAction(id: string, status: Appointm
 }
 
 export async function updatePaymentStatusAction(id: string, paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded') {
+  await requireAdmin();
   if (!id || !paymentStatus) return false;
   const appointment = await BookingService.getAppointment(id);
   if (!appointment) return false;
@@ -181,6 +186,7 @@ export async function updatePaymentStatusAction(id: string, paymentStatus: 'Pend
 }
 
 export async function addManualPaymentAction(patientId: string, packageName: string, packagePrice: number) {
+  await requireAdmin();
   if (!patientId || !packageName) return false;
   const success = await BookingService.createManualPayment(patientId, packageName, packagePrice);
   if (success) {
@@ -191,6 +197,7 @@ export async function addManualPaymentAction(patientId: string, packageName: str
 }
 
 export async function deleteAppointmentAction(id: string) {
+  await requireAdmin();
   if (!id) return false;
   const success = await BookingService.deleteAppointment(id);
   if (success) revalidatePath("/admin");
@@ -198,6 +205,7 @@ export async function deleteAppointmentAction(id: string) {
 }
 
 export async function saveSettingsAction(newSettings: Partial<Settings>) {
+  await requireAdmin();
   if (!newSettings) return false;
   const success = await SettingsService.updateSettings(newSettings);
   if (success) revalidatePath("/admin");
@@ -205,6 +213,7 @@ export async function saveSettingsAction(newSettings: Partial<Settings>) {
 }
 
 export async function addOverrideAction(override: Omit<ScheduleOverride, 'id'>) {
+  await requireAdmin();
   if (!override.type || !override.startDate || !override.reason) return false;
   const success = await AvailabilityService.addOverride(override);
   if (success) revalidatePath("/admin");
@@ -212,6 +221,7 @@ export async function addOverrideAction(override: Omit<ScheduleOverride, 'id'>) 
 }
 
 export async function removeOverrideAction(id: string) {
+  await requireAdmin();
   if (!id) return false;
   const success = await AvailabilityService.removeOverride(id);
   if (success) revalidatePath("/admin");
@@ -219,6 +229,7 @@ export async function removeOverrideAction(id: string) {
 }
 
 export async function updateOverrideStatusAction(id: string, status: 'Active' | 'Cancelled' | 'Completed') {
+  await requireAdmin();
   if (!id || !status) return false;
   const success = await AvailabilityService.updateOverrideStatus(id, status);
   if (success) revalidatePath("/admin");
@@ -226,6 +237,7 @@ export async function updateOverrideStatusAction(id: string, status: 'Active' | 
 }
 
 export async function deletePatientAction(patientId: string) {
+  await requireAdmin();
   if (!patientId) return { success: false };
   const success = await PatientService.deletePatient(patientId);
   if (success) {
@@ -241,6 +253,7 @@ export async function deletePatientAction(patientId: string) {
 // ==========================================
 
 export async function fetchAppointmentDetails(id: string) {
+  await requireAdmin();
   if (!id) return null;
   const appointment = await BookingService.getAppointment(id);
   if (!appointment) return null;
@@ -250,6 +263,7 @@ export async function fetchAppointmentDetails(id: string) {
 }
 
 export async function addInternalNoteAction(id: string, notes: string) {
+  await requireAdmin();
   if (!id || typeof notes !== 'string') return false;
   const success = await BookingService.addInternalNote(id, notes);
   if (success) revalidatePath(`/admin/appointments/${id}`);
@@ -257,6 +271,7 @@ export async function addInternalNoteAction(id: string, notes: string) {
 }
 
 export async function editAppointmentPatientAction(appointmentId: string, updatedPatientData: Partial<Patient>) {
+  await requireAdmin();
   if (!appointmentId || !updatedPatientData) return false;
 
   const appointment = await BookingService.getAppointment(appointmentId);
@@ -280,6 +295,7 @@ export async function rescheduleAppointmentAction(
   newBlockStartTime: string,
   newBlockEndTime: string
 ) {
+  await requireAdmin();
   if (!appointmentId || !newDate || !newBlockStartTime || !newBlockEndTime) {
     return { success: false, error: "Missing required parameters." };
   }
@@ -293,6 +309,7 @@ export async function rescheduleAppointmentAction(
 }
 
 export async function bulkUpdateStatusAction(ids: string[], status: AppointmentStatus) {
+  await requireAdmin();
   if (!Array.isArray(ids) || !status) return false;
 
   let updated = false;
@@ -309,6 +326,7 @@ export async function bulkUpdateStatusAction(ids: string[], status: AppointmentS
 }
 
 export async function bulkDeleteAppointmentsAction(ids: string[]) {
+  await requireAdmin();
   if (!Array.isArray(ids)) return false;
 
   let deleted = false;
