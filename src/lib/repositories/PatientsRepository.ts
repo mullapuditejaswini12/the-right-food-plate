@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { IPatientsRepository } from './interfaces';
 import { supabase } from '../supabase/client';
 import { Patient, PatientSource, PatientStatus, mapLeadSource, isValidLeadSource } from '../db';

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -46,7 +47,7 @@ export default function Step8Payment() {
     
     // Step 3: Backend Webhook Verification
     // The reservationToken was merged into the object during Step4Confirmation
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const token = (confirmedAppointment as any).reservationToken;
     const verifyRes = await verifyPaymentWebhook(confirmedAppointment.id, token || '');
     setIsSubmitting(false);

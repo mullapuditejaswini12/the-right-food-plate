@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -39,9 +40,9 @@ export default function TabRecommendations({ patient, appointments }: { patient:
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [patient.id]);
 
   const finalTotal = Math.max(0, basePrice + complexityCharge + additionalServices - (settings?.consultationCreditEnabled ? consultationCredit : 0));

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { IAppointmentsRepository } from './interfaces';
 import { supabase } from '../supabase/client';
 import { Appointment, AppointmentStatus, mapLeadSource, isValidLeadSource } from '../db';

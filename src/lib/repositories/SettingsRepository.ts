@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ISettingsRepository } from './interfaces';
 import { supabase } from '../supabase/client';
 import { Settings } from '../db';

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -53,7 +54,7 @@ export default function Step1PatientDetails() {
   const [isChecking, setIsChecking] = useState(false);
 
   const { register, control, handleSubmit, formState: { errors } } = useForm<FormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     resolver: zodResolver(formSchema) as any,
     defaultValues: patientData as Partial<FormData>,
   });

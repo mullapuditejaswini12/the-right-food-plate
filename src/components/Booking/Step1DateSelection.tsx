@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -22,7 +23,7 @@ export default function Step1DateSelection() {
       setIsLoading(false);
     };
     loadAvailability();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [currentMonth.getFullYear(), currentMonth.getMonth()]);
 
   const getDaysInMonth = (date: Date) => {

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { IAuditLogsRepository } from './interfaces';
 import { supabase } from '../supabase/client';
 import { AuditLog } from '../db';

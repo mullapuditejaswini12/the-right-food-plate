@@ -26,31 +26,6 @@ export async function fetchMeasurements(patientId: string) {
   }
 }
 
-export async function updatePatientTagsAction(id: string, tags: string[]) {
-  await requireAdmin();
-  const success = await PatientService.updatePatient(id, { tags });
-  if (success) revalidatePath(`/admin/patients/${id}`);
-  return success;
-}
-
-export async function updatePatientStatusAction(id: string, status: string) {
-  await requireAdmin();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const success = await PatientService.updatePatient(id, { status: status as any });
-  if (success) {
-    await PatientService.addTimelineEvent(id, `Patient Status changed to ${status}`);
-    revalidatePath(`/admin/patients/${id}`);
-    revalidatePath("/admin");
-  }
-  return success;
-}
-
-export async function addTimelineEventAction(patientId: string, actionDesc: string) {
-  await requireAdmin();
-  const success = await PatientService.addTimelineEvent(patientId, actionDesc, "System / Admin");
-  if (success) revalidatePath(`/admin/patients/${patientId}`);
-  return success;
-}
 
 // ==========================================
 // MEASUREMENTS CRUD

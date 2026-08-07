@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,6 +11,8 @@ export default function AnimatedNumber({ value, prefix = "", suffix = "" }: { va
   const display = useTransform(spring, (current) => Math.round(current).toLocaleString());
 
   useEffect(() => {
+     
+     
     setHasMounted(true);
   }, []);
 

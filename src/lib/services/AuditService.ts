@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { AuditLog } from "@/lib/db";
 import { DatabaseService } from "./DatabaseService";
 

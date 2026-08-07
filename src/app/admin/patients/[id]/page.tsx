@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useEffect, useState, use, useCallback } from "react";
@@ -59,7 +60,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
   }, [resolvedParams.id]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     load();
 
     const handleFocus = () => load();

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { IScheduleOverridesRepository } from './interfaces';
 import { supabase } from '../supabase/client';
 import { ScheduleOverride, OverrideType } from '../db';

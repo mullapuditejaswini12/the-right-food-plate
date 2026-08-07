@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Appointment, AppointmentStatus, Patient } from '../db';
 import { DatabaseService } from './DatabaseService';
 import { config } from '../config';

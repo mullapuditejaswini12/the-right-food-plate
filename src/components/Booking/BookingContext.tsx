@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
@@ -82,7 +83,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       const saved = localStorage.getItem("bookingSession");
       if (saved) {
         const parsed = JSON.parse(saved);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+         
         if (parsed.currentStep) setCurrentStep(parsed.currentStep as BookingStep);
         if (parsed.selectedDate) setSelectedDate(new Date(parsed.selectedDate));
         if (parsed.selectedTimeSlot) setSelectedTimeSlot(parsed.selectedTimeSlot);

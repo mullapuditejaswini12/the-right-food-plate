@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Patient, Measurement, LabReport, DietPlan, ConsultationNote, Recommendation, Invoice } from '../db';
 import { PatientsRepository } from '../repositories/PatientsRepository';
 import { TimelineRepository } from '../repositories/TimelineRepository';

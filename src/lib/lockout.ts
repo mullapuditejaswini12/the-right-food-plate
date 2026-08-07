@@ -10,7 +10,7 @@ interface LockoutState {
 }
 
 // In-memory store for single admin account
-let adminLockoutState: LockoutState = {
+const adminLockoutState: LockoutState = {
   failedAttempts: 0,
   lockoutLevel: 0,
   lockoutUntil: null,

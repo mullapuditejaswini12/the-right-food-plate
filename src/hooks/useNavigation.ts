@@ -25,16 +25,36 @@ export const useNavigation = () => {
         if (hash) {
           const element = document.querySelector(hash);
           if (element) {
+            const isSafari = typeof window !== "undefined" && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+            
             element.scrollIntoView({ behavior: "smooth" });
-            // Optionally update the URL hash without triggering a jump
-            router.push(`/${hash}`, { scroll: false });
+            
+            if (isSafari) {
+              // Safari cancels smooth scrolling if the router updates history simultaneously.
+              // Deferring the router push allows the scroll to complete first.
+              setTimeout(() => {
+                router.push(`/${hash}`, { scroll: false });
+              }, 800);
+            } else {
+              // Optionally update the URL hash without triggering a jump
+              router.push(`/${hash}`, { scroll: false });
+            }
           } else {
             router.push(`/${hash}`);
           }
         } else {
           // just '/'
+          const isSafari = typeof window !== "undefined" && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+          
           window.scrollTo({ top: 0, behavior: "smooth" });
-          router.push("/", { scroll: false });
+          
+          if (isSafari) {
+            setTimeout(() => {
+              router.push("/", { scroll: false });
+            }, 800);
+          } else {
+            router.push("/", { scroll: false });
+          }
         }
       } else {
         // We are on another page, navigate to home with the hash
