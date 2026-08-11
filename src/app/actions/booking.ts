@@ -29,6 +29,12 @@ export async function fetchAvailability(date: string): Promise<GeneratedSlot[]> 
   }
 }
 
+export async function fetchMonthStatus(year: number, month: number) {
+  if (typeof year !== 'number' || typeof month !== 'number') return {};
+  const context = await BookingService.buildSchedulingContext();
+  return getEngineMonthStatus(year, month, context);
+}
+
 export async function createPendingAppointment(
   date: string,
   blockStartTime: string,
@@ -139,13 +145,6 @@ export async function checkDuplicatePatientAction(phone: string, email: string) 
 // ==========================================
 // ADMIN DASHBOARD
 // ==========================================
-
-export async function fetchMonthStatus(year: number, month: number) {
-  await requireAdmin();
-  if (typeof year !== 'number' || typeof month !== 'number') return {};
-  const context = await BookingService.buildSchedulingContext();
-  return getEngineMonthStatus(year, month, context);
-}
 
 export async function fetchDashboardData() {
   try {
