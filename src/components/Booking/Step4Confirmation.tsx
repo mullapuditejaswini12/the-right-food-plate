@@ -257,7 +257,7 @@ export default function Step4Confirmation() {
               {termsAccepted && <i className="bi bi-check text-primary text-lg absolute"></i>}
             </div>
             <span className="text-xs text-text-muted leading-relaxed select-none">
-              I agree to the <a href="/terms-and-policies" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Terms of Service</a>, <a href="/cancellation-policy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Cancellation Policy</a>, and understand that my booking is only confirmed upon successful payment.
+              I agree to the <a href="/terms" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Terms & Conditions</a>, <a href="/privacy-policy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, <a href="/cancellation-policy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Cancellation Policy</a>, and <a href="/refund-policy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Refund Policy</a>, and understand that my booking is only confirmed upon successful payment.
             </span>
           </label>
 
