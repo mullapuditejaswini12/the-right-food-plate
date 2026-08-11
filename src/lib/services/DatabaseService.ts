@@ -6,7 +6,7 @@
  * The domain services (BookingService, PatientService) will not need to change.
  */
 
-import { readDb, writeDb, DatabaseSchema } from '../db';
+
 import {
   IPatientsRepository,
   IAppointmentsRepository,
@@ -76,46 +76,5 @@ export class DatabaseService {
   static dietPlans: IDietPlansRepository = new DietPlansRepository();
   static consultationNotes: IConsultationNotesRepository = new ConsultationNotesRepository();
 
-  /**
-   * Reads the entire schema (Legacy JSON Flow)
-   * @deprecated Retained ONLY for legacy systems (e.g., BackupService). Booking Domain must not use this.
-   */
-  static async getContext(): Promise<DatabaseSchema> {
-    const db = readDb(); // Currently maintaining functionality via db.json
 
-    try {
-      // Compatibility Layer: Bridge migrated configurations into legacy flow
-      const settings = await this.settings.getSettings();
-      if (settings) {
-        db.settings = { ...db.settings, ...settings };
-        
-        // Merge working days properly
-        const workingDays = await this.workingDays.findAll();
-        if (workingDays && Object.keys(workingDays).length > 0) {
-           db.settings.workingDays = { ...db.settings.workingDays, ...workingDays };
-        }
-      }
-    } catch (e) {
-      console.error("[DatabaseService] Failed to load settings from repository:", e);
-    }
-
-    try {
-      const overrides = await this.scheduleOverrides.listAll();
-      if (overrides) {
-        db.overrides = overrides;
-      }
-    } catch (e) {
-      console.error("[DatabaseService] Failed to load overrides from repository:", e);
-    }
-
-    return db;
-  }
-
-  /**
-   * Writes the entire schema (Legacy JSON Flow)
-   * @deprecated Retained ONLY for legacy systems (e.g., BackupService). Booking Domain must not use this.
-   */
-  static async saveContext(data: DatabaseSchema): Promise<void> {
-    writeDb(data);
-  }
 }

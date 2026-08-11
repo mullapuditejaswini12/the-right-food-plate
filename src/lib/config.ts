@@ -27,12 +27,7 @@ export const config = {
     maxAge: 60 * 60 * 24 * 7,
   },
 
-  database: {
-    // Path for the local JSON repository
-    path: process.env.DATABASE_PATH || '.data/db.json',
-    // URL for the future PostgreSQL repository
-    url: process.env.DATABASE_URL || '',
-  },
+
 
   // Future external API integrations
   notifications: {

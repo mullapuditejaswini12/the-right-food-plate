@@ -1,7 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import fs from 'fs';
-import path from 'path';
-
 // --- Relational Schema Types ---
 
 export type AppointmentStatus =
@@ -275,81 +272,6 @@ export interface DatabaseSchema {
   measurements?: Measurement[];
 }
 
-const DB_PATH = path.join(process.cwd(), '.data', 'db.json');
-
-const defaultSettings: Settings = {
-  consultationDuration: 30, // 30 mins means 60/30 = 2 capacity per hour block
-  bookingBufferMinutes: 30, // Slots within 30 min of current time are unavailable
-  lunchBreakEnabled: true,
-  lunchStartTime: "12:00",
-  lunchEndTime: "14:00", // 2 PM
-  workingDays: {
-    0: { enabled: false, startTime: "09:00", endTime: "17:00" }, // Sunday
-    1: { enabled: true, startTime: "09:00", endTime: "17:00" },
-    2: { enabled: true, startTime: "09:00", endTime: "17:00" },
-    3: { enabled: true, startTime: "09:00", endTime: "17:00" },
-    4: { enabled: true, startTime: "09:00", endTime: "17:00" },
-    5: { enabled: true, startTime: "09:00", endTime: "17:00" },
-    6: { enabled: true, startTime: "09:00", endTime: "17:00" },  // Saturday
-  },
-  personalizedPlanBasePrice: 799,
-  clinicalComplexityCharge: 199,
-  consultationCreditEnabled: true
-};
-
-const defaultDb: DatabaseSchema = {
-  patients: [],
-  appointments: [],
-  overrides: [],
-  settings: defaultSettings,
-  invoices: [],
-  recommendations: [],
-  auditLogs: []
-};
-
-/**
- * Initializes the database file if it doesn't exist.
- */
-function initDb() {
-  const dir = path.dirname(DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(DB_PATH)) {
-    fs.writeFileSync(DB_PATH, JSON.stringify(defaultDb, null, 2), 'utf-8');
-  }
-}
-
-/**
- * Synchronous DB Read.
- */
-export function readDb(): DatabaseSchema {
-  initDb();
-  try {
-    const data = fs.readFileSync(DB_PATH, 'utf-8');
-    return JSON.parse(data) as DatabaseSchema;
-  } catch (error) {
-    console.error('Error reading DB, returning default:', error);
-    return defaultDb;
-  }
-}
-
-/**
- * Synchronous DB Write.
- */
-export function writeDb(data: DatabaseSchema) {
-  initDb();
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf-8');
-}
-
-// ==========================================
-// DB Helper Functions
-// ==========================================
-
-
-
-// Legacy upsertPatient and deleteAppointment functions removed in Sprint 2.5.3.
-// Use PatientService.upsertPatient() and BookingService.deleteAppointment() instead.
 
 // ==========================================
 // Phase 3.2 Post-Migration Types
