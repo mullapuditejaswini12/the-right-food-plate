@@ -31,7 +31,6 @@ const serviceLinks = [
 const socialLinks = [
   { icon: "bi-instagram", href: config.social.instagram, label: "Instagram" },
   { icon: "bi-facebook", href: config.social.facebook, label: "Facebook" },
-  { icon: "bi-linkedin", href: config.social.linkedin, label: "LinkedIn" },
   { icon: "bi-youtube", href: config.social.youtube, label: "YouTube" },
 ];
 

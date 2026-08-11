@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://dietitiantejaswini.com/sitemap.xml",
+    sitemap: "https://therightfoodplate.in/sitemap.xml",
   };
 }

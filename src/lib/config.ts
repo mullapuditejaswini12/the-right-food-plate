@@ -59,7 +59,7 @@ export const config = {
       weekdays: 'Monday – Saturday',
       weekdaysTime: '9:00 AM – 5:00 PM'
     },
-    address: 'Across India', // future ready
+    address: '7-73, Satyanarayanapuram Colony, Prabhat Nagar Colony, Kothapet, Hyderabad, Telangana 500060, India', // future ready
     googleMapsLink: '', // future ready
     bookingUrl: '#book',
     googleReviewUrl: '', // future ready
@@ -158,9 +158,8 @@ export const config = {
   },
 
   social: {
-    instagram: '#',
-    facebook: '#',
-    linkedin: '#',
-    youtube: '#'
+    instagram: 'https://www.instagram.com/the_right_food_plate/',
+    facebook: 'https://www.facebook.com/profile.php?id=61593353482674',
+    youtube: 'https://www.youtube.com/@dietitianmullapuditejaswini'
   }
 };
