@@ -26,6 +26,21 @@ export class PaymentsRepository implements IPaymentsRepository {
     return row;
   }
   
+  async findById(id: string): Promise<Payment | null> {
+    const { data, error } = await supabase
+      .from('payments')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) {
+      console.error(`Error fetching payment by id ${id}:`, error);
+      throw new Error('Failed to fetch payment by id');
+    }
+
+    return data ? (data as Payment) : null;
+  }
+
   async create(payment: Payment): Promise<Payment> {
     const row = this.mapToDb(payment);
     

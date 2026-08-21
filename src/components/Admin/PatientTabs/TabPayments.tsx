@@ -245,12 +245,33 @@ export default function TabPayments({
               </div>
             </div>
 
-            <button
-              onClick={() => setPaymentResult(null)}
-              className="text-sm text-emerald-700 hover:text-emerald-900 font-medium transition-colors"
-            >
-              Dismiss
-            </button>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setPaymentResult(null)}
+                className="text-sm text-emerald-700 hover:text-emerald-900 font-medium transition-colors"
+              >
+                Dismiss
+              </button>
+              <div className="flex-1"></div>
+              {paymentResult.invoice.id && (
+                <>
+                  <a
+                    href={`/api/admin/invoices/${paymentResult.invoice.id}/pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors flex items-center gap-2"
+                  >
+                    <i className="bi bi-file-earmark-pdf"></i> View Invoice
+                  </a>
+                  <a
+                    href={`/api/admin/invoices/${paymentResult.invoice.id}/pdf?download=true`}
+                    className="px-4 py-2 border border-emerald-300 text-emerald-700 rounded-xl text-sm font-semibold hover:bg-emerald-100 transition-colors flex items-center gap-2"
+                  >
+                    <i className="bi bi-download"></i> Download
+                  </a>
+                </>
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -458,6 +479,7 @@ export default function TabPayments({
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Method</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 bg-white">
@@ -503,6 +525,19 @@ export default function TabPayments({
                       >
                         {p.payment_status}
                       </span>
+                    </td>
+                    <td className="px-4 py-4 text-right">
+                      {inv?.id && (
+                        <a
+                          href={`/api/admin/invoices/${inv.id}/pdf`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-dark rounded-lg transition-colors inline-flex items-center gap-1.5"
+                          title="View Invoice PDF"
+                        >
+                          <i className="bi bi-file-earmark-pdf"></i> View
+                        </a>
+                      )}
                     </td>
                   </tr>
                 );

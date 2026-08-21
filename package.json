@@ -14,6 +14,7 @@
     "bootstrap-icons": "^1.13.1",
     "framer-motion": "^12.42.2",
     "next": "16.2.10",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "^7.81.0",

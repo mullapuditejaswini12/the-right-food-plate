@@ -250,14 +250,16 @@ export async function addManualPaymentAction(patientId: string, packageName: str
 // PHASE 2: MANUAL PAYMENT (NEW ARCHITECTURE)
 // ==========================================
 
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
 const manualPaymentSchema = z.object({
-  patientId: z.string().uuid('Invalid patient ID.'),
-  planId: z.string().uuid('Invalid plan ID.'),
+  patientId: z.string().trim().regex(UUID_REGEX, { message: 'Invalid patient ID.' }),
+  planId: z.string().trim().regex(UUID_REGEX, { message: 'Invalid plan ID.' }),
   paymentMethod: z.enum(['cash', 'upi', 'bank_transfer'], {
     message: 'Payment method must be cash, upi, or bank_transfer.'
   }),
-  idempotencyKey: z.string().uuid('Invalid idempotency key.'),
-  appointmentId: z.string().uuid('Invalid appointment ID.').optional(),
+  idempotencyKey: z.string().trim().regex(UUID_REGEX, { message: 'Invalid idempotency key.' }),
+  appointmentId: z.string().trim().regex(UUID_REGEX, { message: 'Invalid appointment ID.' }).optional().or(z.literal('')),
 });
 
 /**

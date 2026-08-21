@@ -57,6 +57,7 @@ export interface IPackagesRepository {
 }
 
 export interface IPaymentsRepository {
+  findById(id: string): Promise<Payment | null>;
   create(payment: Payment): Promise<Payment>;
   update(id: string, payment: Partial<Payment>): Promise<Payment>;
   findByAppointmentId(appointmentId: string): Promise<Payment[]>;
