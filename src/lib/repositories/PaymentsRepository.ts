@@ -20,6 +20,7 @@ export class PaymentsRepository implements IPaymentsRepository {
     if (payment.receipt_url !== undefined) row.receipt_url = payment.receipt_url;
     if (payment.refund_status !== undefined) row.refund_status = payment.refund_status;
     if (payment.paid_at !== undefined) row.paid_at = payment.paid_at;
+    if (payment.idempotency_key !== undefined) row.idempotency_key = payment.idempotency_key;
     if (payment.created_at !== undefined) row.created_at = payment.created_at;
     if (payment.updated_at !== undefined) row.updated_at = payment.updated_at;
     return row;
@@ -115,5 +116,20 @@ export class PaymentsRepository implements IPaymentsRepository {
     }
 
     return (data || []) as Payment[];
+  }
+
+  async findByIdempotencyKey(key: string): Promise<Payment | null> {
+    const { data, error } = await supabase
+      .from('payments')
+      .select('*')
+      .eq('idempotency_key', key)
+      .maybeSingle();
+
+    if (error) {
+      console.error(`Error fetching payment by idempotency key ${key}:`, error);
+      throw new Error('Failed to fetch payment by idempotency key');
+    }
+
+    return data ? (data as Payment) : null;
   }
 }

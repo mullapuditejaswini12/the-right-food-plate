@@ -212,6 +212,10 @@ export interface Invoice {
   additionalServicesCharge: number;
   consultationCredit: number;
   finalTotal: number;
+  invoiceNumber?: string;
+  paymentId?: string;
+  planId?: string;
+  paymentMethod?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -280,16 +284,22 @@ export interface DatabaseSchema {
 export interface Package {
   id: string;
   name: string;
+  slug?: string;
   description?: string;
   price: number;
   duration_minutes: number;
+  duration_label?: string;
   consultation_type: string;
+  requires_initial_consultation?: boolean;
+  currency?: string;
   is_active: boolean;
   display_order: number;
   deleted_at?: string;
   created_at: string;
   updated_at: string;
 }
+
+export type ManualPaymentMethod = 'cash' | 'upi' | 'bank_transfer';
 
 export interface Payment {
   id: string;
@@ -306,6 +316,7 @@ export interface Payment {
   receipt_url?: string;
   refund_status?: string;
   paid_at?: string;
+  idempotency_key?: string;
   created_at: string;
   updated_at: string;
 }

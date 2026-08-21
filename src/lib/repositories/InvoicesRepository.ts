@@ -12,6 +12,10 @@ type InvoiceRow = {
   additional_services_charge: number;
   consultation_credit: number;
   final_total: number;
+  invoice_number?: string;
+  payment_id?: string;
+  plan_id?: string;
+  payment_method?: string;
   created_at: string;
   updated_at?: string;
   deleted_at?: string;
@@ -30,6 +34,10 @@ export class InvoicesRepository implements IInvoicesRepository {
       additionalServicesCharge: Number(row.additional_services_charge),
       consultationCredit: Number(row.consultation_credit),
       finalTotal: Number(row.final_total),
+      invoiceNumber: row.invoice_number || undefined,
+      paymentId: row.payment_id || undefined,
+      planId: row.plan_id || undefined,
+      paymentMethod: row.payment_method || undefined,
       createdAt: row.created_at,
       updatedAt: row.updated_at || undefined,
     };
@@ -46,10 +54,40 @@ export class InvoicesRepository implements IInvoicesRepository {
     if (invoice.additionalServicesCharge !== undefined) row.additional_services_charge = invoice.additionalServicesCharge;
     if (invoice.consultationCredit !== undefined) row.consultation_credit = invoice.consultationCredit;
     if (invoice.finalTotal !== undefined) row.final_total = invoice.finalTotal;
+    if (invoice.invoiceNumber !== undefined) row.invoice_number = invoice.invoiceNumber;
+    if (invoice.paymentId !== undefined) row.payment_id = invoice.paymentId;
+    if (invoice.planId !== undefined) row.plan_id = invoice.planId;
+    if (invoice.paymentMethod !== undefined) row.payment_method = invoice.paymentMethod;
     if (invoice.createdAt !== undefined) row.created_at = invoice.createdAt;
     if (invoice.updatedAt !== undefined) row.updated_at = invoice.updatedAt;
     
     return row;
+  }
+
+  /**
+   * Generates a unique invoice number in the format INV-YYYY-NNNNN.
+   * Uses count of existing invoices for the current year + 1.
+   * The UNIQUE constraint on invoice_number prevents collisions.
+   */
+  async generateInvoiceNumber(): Promise<string> {
+    const year = new Date().getFullYear();
+    const prefix = `INV-${year}-`;
+
+    // Count existing invoices for this year
+    const { count, error } = await supabase
+      .from('invoices')
+      .select('*', { count: 'exact', head: true })
+      .like('invoice_number', `${prefix}%`);
+
+    if (error) {
+      console.error('Error counting invoices for number generation:', error);
+      // Fallback: use timestamp-based number
+      const ts = Date.now().toString().slice(-5);
+      return `${prefix}${ts}`;
+    }
+
+    const nextNumber = (count || 0) + 1;
+    return `${prefix}${nextNumber.toString().padStart(5, '0')}`;
   }
 
   async create(invoice: Invoice): Promise<Invoice> {
@@ -164,3 +202,4 @@ export class InvoicesRepository implements IInvoicesRepository {
     return (data || []).map(row => this.mapToDomain(row));
   }
 }
+

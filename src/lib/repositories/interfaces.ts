@@ -51,7 +51,9 @@ export interface IAppointmentsRepository {
 
 export interface IPackagesRepository {
   findAll(): Promise<Package[]>;
+  findAllActive(): Promise<Package[]>;
   findById(id: string): Promise<Package | null>;
+  findBySlug(slug: string): Promise<Package | null>;
 }
 
 export interface IPaymentsRepository {
@@ -59,6 +61,7 @@ export interface IPaymentsRepository {
   update(id: string, payment: Partial<Payment>): Promise<Payment>;
   findByAppointmentId(appointmentId: string): Promise<Payment[]>;
   findByTransactionId(transactionId: string): Promise<Payment | null>;
+  findByIdempotencyKey(key: string): Promise<Payment | null>;
   listByPatient(patientId: string): Promise<Payment[]>;
   findAll(): Promise<Payment[]>;
 }

@@ -12,6 +12,55 @@ import { PaymentAdapter } from "@/lib/services/PaymentAdapter";
 import { AuditService } from "@/lib/services/AuditService";
 import { config } from "@/lib/config";
 import { requireAdmin } from "./auth";
+import { z } from "zod";
+
+// ==========================================
+// ZOD INTAKE FORM VALIDATION SCHEMA
+// ==========================================
+// Mirrors existing IntakeForm client-side validation bounds.
+
+const intakeFormSchema = z.object({
+  // Required fields
+  fullName: z.string().min(1, "Full name is required.").max(200),
+  phone: z.string().min(1, "Phone number is required.").max(30),
+  email: z.string().email("Invalid email address.").max(200),
+
+  // Validated optional demographics
+  age: z.number().int().min(0, "Age must be at least 0.").max(120, "Age must be at most 120.").optional().nullable(),
+  gender: z.enum(["Male", "Female", "Other", ""]).optional(),
+  city: z.string().max(200).optional(),
+  occupation: z.string().max(200).optional(),
+
+  // Measurements — required by existing form (*), validated with existing bounds
+  heightCm: z.number().min(40, "Height must be at least 40 cm.").max(250, "Height must be at most 250 cm."),
+  weightKg: z.number().min(1, "Weight must be at least 1 kg.").max(500, "Weight must be at most 500 kg."),
+  bmi: z.number().min(1).max(100).optional().nullable(),
+
+  // Raw display values persisted on patient record
+  height: z.string().max(20).optional(),
+  weight: z.string().max(20).optional(),
+
+  // Lifestyle — all optional selects/text
+  foodPreference: z.string().max(100).optional(),
+  exerciseFrequency: z.string().max(100).optional(),
+  sleepDuration: z.string().max(100).optional(),
+  waterIntake: z.string().max(100).optional(),
+  workingHours: z.string().max(100).optional(),
+
+  // Medical & Goals
+  medicalConditions: z.array(z.string().max(100)).max(20).optional(),
+  medicalCondition: z.string().max(500).optional(),
+  goals: z.array(z.string().max(100)).max(20).optional(),
+  concern: z.string().max(500).optional(),
+  allergies: z.string().max(2000).optional(),
+  currentMedications: z.string().max(2000).optional(),
+  additionalNotes: z.string().max(5000).optional(),
+
+  // CRM/Meta
+  leadSource: z.string().max(100).optional(),
+  status: z.string().max(50).optional(),
+  notes: z.string().max(5000).optional(),
+});
 
 // ==========================================
 // CLIENT FACING (Booking Modal)
@@ -186,6 +235,7 @@ export async function updatePaymentStatusAction(id: string, paymentStatus: 'Pend
 }
 
 export async function addManualPaymentAction(patientId: string, packageName: string, packagePrice: number) {
+  // Legacy shim — kept for backward compatibility but delegates to new service
   await requireAdmin();
   if (!patientId || !packageName) return false;
   const success = await BookingService.createManualPayment(patientId, packageName, packagePrice);
@@ -194,6 +244,140 @@ export async function addManualPaymentAction(patientId: string, packageName: str
     revalidatePath(`/admin/patients/${patientId}`);
   }
   return success;
+}
+
+// ==========================================
+// PHASE 2: MANUAL PAYMENT (NEW ARCHITECTURE)
+// ==========================================
+
+const manualPaymentSchema = z.object({
+  patientId: z.string().uuid('Invalid patient ID.'),
+  planId: z.string().uuid('Invalid plan ID.'),
+  paymentMethod: z.enum(['cash', 'upi', 'bank_transfer'], {
+    message: 'Payment method must be cash, upi, or bank_transfer.'
+  }),
+  idempotencyKey: z.string().uuid('Invalid idempotency key.'),
+  appointmentId: z.string().uuid('Invalid appointment ID.').optional(),
+});
+
+/**
+ * Phase 2: Record a manual payment with server-side price validation.
+ * Creates Payment + Invoice + Timeline Event.
+ * Price comes from the packages table, NEVER from the client.
+ */
+export async function recordManualPaymentAction(
+  data: {
+    patientId: string;
+    planId: string;
+    paymentMethod: 'cash' | 'upi' | 'bank_transfer';
+    idempotencyKey: string;
+    appointmentId?: string;
+  }
+) {
+  try {
+    // 1. Admin authentication
+    await requireAdmin();
+
+    // 2. Zod validation
+    const parsed = manualPaymentSchema.safeParse(data);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return { success: false, error: firstIssue?.message || 'Invalid input.' };
+    }
+
+    // 3. Delegate to ManualPaymentService (handles all business logic)
+    const { ManualPaymentService } = await import('@/lib/services/ManualPaymentService');
+    const result = await ManualPaymentService.recordManualPayment(parsed.data);
+
+    // 4. Revalidate CRM paths
+    revalidatePath("/admin");
+    revalidatePath(`/admin/patients/${data.patientId}`);
+
+    return {
+      success: true,
+      payment: {
+        id: result.payment.id,
+        amount: result.payment.amount,
+        currency: result.payment.currency,
+        payment_method: result.payment.payment_method,
+        payment_status: result.payment.payment_status,
+        paid_at: result.payment.paid_at,
+      },
+      invoice: {
+        id: result.invoice.id,
+        invoiceNumber: result.invoiceNumber,
+        finalTotal: result.invoice.finalTotal,
+        status: result.invoice.status,
+      },
+      planName: result.planName,
+    };
+  } catch (error: unknown) {
+    console.error('[ACTION] recordManualPaymentAction error:', error);
+    return {
+      success: false,
+      error: (error instanceof Error ? error.message : null) || 'Failed to record payment.',
+    };
+  }
+}
+
+/**
+ * Phase 2: Fetch active consultation plans for the admin payment dropdown.
+ */
+export async function fetchActivePlansAction() {
+  try {
+    await requireAdmin();
+    const { DatabaseService } = await import('@/lib/services/DatabaseService');
+    const plans = await DatabaseService.packages.findAllActive();
+    return plans.map(p => ({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      description: p.description,
+      price: p.price,
+      currency: p.currency || 'INR',
+      duration_label: p.duration_label,
+      requires_initial_consultation: p.requires_initial_consultation || false,
+      is_active: p.is_active,
+    }));
+  } catch (error) {
+    console.error('[ACTION] fetchActivePlansAction error:', error);
+    return [];
+  }
+}
+
+/**
+ * Phase 2: Check if a patient is eligible for the Recommended Plan.
+ */
+export async function checkRecommendedEligibilityAction(patientId: string) {
+  try {
+    await requireAdmin();
+    if (!patientId) return false;
+    const { ManualPaymentService } = await import('@/lib/services/ManualPaymentService');
+    return await ManualPaymentService.checkRecommendedPlanEligibility(patientId);
+  } catch (error) {
+    console.error('[ACTION] checkRecommendedEligibilityAction error:', error);
+    return false;
+  }
+}
+
+/**
+ * Phase 2: Fetch actual payment and invoice records for a patient.
+ * Used by the Payment tab KPI cards instead of deriving from appointments.
+ */
+export async function fetchPatientPaymentsAction(patientId: string) {
+  try {
+    await requireAdmin();
+    if (!patientId) return { payments: [], invoices: [] };
+    const { DatabaseService } = await import('@/lib/services/DatabaseService');
+    const [payments, invoices] = await Promise.all([
+      DatabaseService.payments.listByPatient(patientId),
+      DatabaseService.invoices.findByPatient(patientId),
+    ]);
+    return { payments, invoices };
+  } catch (error) {
+    console.error('[ACTION] fetchPatientPaymentsAction error:', error);
+    return { payments: [], invoices: [] };
+  }
 }
 
 export async function deleteAppointmentAction(id: string) {
@@ -346,37 +530,67 @@ export async function bulkDeleteAppointmentsAction(ids: string[]) {
 // PATIENT INTAKE & LEAD MANAGEMENT
 // ==========================================
 
-export async function submitIntakeFormAction(payload: Partial<Patient> & { patientId?: string, appointmentId?: string, heightCm?: number, weightKg?: number, bmi?: number }) {
+/**
+ * Admin-only: Create a new patient with health assessment.
+ * Protected by requireAdmin(). Uses PatientService.upsertPatient for duplicate handling.
+ */
+export async function adminSubmitIntakeAction(
+  payload: Record<string, unknown>
+) {
   try {
-    if (!payload.fullName || !payload.phone) {
-      throw new Error("Missing required patient information (Name and Phone).");
+    // 1. Server-side admin authorization — throws/redirects if not admin
+    await requireAdmin();
+
+    // 2. Server-side Zod validation
+    const parsed = intakeFormSchema.safeParse(payload);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return { success: false, error: firstIssue?.message || "Invalid form data." };
     }
+    const data = parsed.data;
 
-    let patientId = payload.patientId;
-
-    // Create/update the patient profile
+    // 3. Build patient data from validated input
     const patientData = {
-      ...payload,
-      leadSource: mapLeadSource(payload.leadSource as string),
-      status: payload.status || 'Lead'
+      fullName: data.fullName,
+      phone: data.phone,
+      email: data.email,
+      age: data.age ?? undefined,
+      gender: data.gender || undefined,
+      city: data.city || undefined,
+      occupation: data.occupation || undefined,
+      height: data.height || undefined,
+      weight: data.weight || undefined,
+      bmi: data.bmi ?? undefined,
+      foodPreference: data.foodPreference || undefined,
+      exerciseFrequency: data.exerciseFrequency || undefined,
+      sleepDuration: data.sleepDuration || undefined,
+      waterIntake: data.waterIntake || undefined,
+      workingHours: data.workingHours || undefined,
+      medicalCondition: data.medicalCondition || undefined,
+      medicalConditions: data.medicalConditions || undefined,
+      goals: data.goals || undefined,
+      concern: data.concern || undefined,
+      allergies: data.allergies || undefined,
+      currentMedications: data.currentMedications || undefined,
+      additionalNotes: data.additionalNotes || undefined,
+      notes: data.notes ?? "",
+      leadSource: mapLeadSource(data.leadSource),
+      status: (data.status || 'Lead') as Patient['status'],
     };
 
-    if (patientId) {
-      // Just update demographic & lifestyle details
-      await PatientService.updatePatient(patientId, patientData as Partial<Patient>);
-    } else {
-      patientId = await PatientService.upsertPatient(patientData as Omit<Patient, "id" | "createdAt">);
-    }
+    // 4. Create/link patient via existing upsertPatient (preserves duplicate logic)
+    const patientId = await PatientService.upsertPatient(
+      patientData as Omit<Patient, "id" | "createdAt">
+    );
 
-    // Add new Measurement record
+    // 5. Record measurement
     await PatientService.addMeasurement({
       id: crypto.randomUUID(),
       date: new Date().toISOString(),
       patientId,
-      appointmentId: payload.appointmentId,
-      height: payload.heightCm || 0,
-      weight: payload.weightKg || 0,
-      bmi: payload.bmi,
+      height: data.heightCm || 0,
+      weight: data.weightKg || 0,
+      bmi: data.bmi ?? undefined,
     });
 
     revalidatePath("/admin/patients");
@@ -384,7 +598,114 @@ export async function submitIntakeFormAction(payload: Partial<Patient> & { patie
 
     return { success: true, patientId };
   } catch (error: unknown) {
-    console.error("[ACTION] Intake Form error:", error);
-    return { success: false, error: (error instanceof Error ? error.message : null) || "Failed to submit intake form." };
+    console.error("[ACTION] adminSubmitIntakeAction error:", error);
+    return {
+      success: false,
+      error:
+        (error instanceof Error ? error.message : null) ||
+        "Failed to create patient.",
+    };
+  }
+}
+
+/**
+ * Public: Submit intake form for an existing booking.
+ * Authorization: reservationToken + appointmentId verified server-side.
+ * patientId is NEVER trusted from the browser — resolved from appointment record.
+ */
+export async function publicSubmitIntakeAction(
+  reservationToken: string,
+  appointmentId: string,
+  payload: Record<string, unknown>
+) {
+  try {
+    // 1. Validate token & appointmentId presence
+    if (!reservationToken || typeof reservationToken !== "string") {
+      return { success: false, error: "Invalid reservation token." };
+    }
+    if (!appointmentId || typeof appointmentId !== "string") {
+      return { success: false, error: "Invalid appointment ID." };
+    }
+
+    // 2. Lookup appointment
+    const appointment = await BookingService.getAppointment(appointmentId);
+    if (!appointment) {
+      return { success: false, error: "Appointment not found." };
+    }
+
+    // 3. Verify reservation token matches
+    if (appointment.reservationToken !== reservationToken) {
+      return { success: false, error: "Invalid or expired assessment link." };
+    }
+
+    // 4. Resolve patient_id from appointment — NEVER from browser
+    const patientId = appointment.patientId;
+    if (!patientId) {
+      return { success: false, error: "No patient associated with this appointment." };
+    }
+
+    // 5. Server-side Zod validation
+    const parsed = intakeFormSchema.safeParse(payload);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return { success: false, error: firstIssue?.message || "Invalid form data." };
+    }
+    const data = parsed.data;
+
+    // 6. Build patient update data
+    const patientData: Partial<Patient> = {
+      fullName: data.fullName,
+      phone: data.phone,
+      email: data.email,
+      age: data.age ?? undefined,
+      gender: data.gender || undefined,
+      city: data.city || undefined,
+      occupation: data.occupation || undefined,
+      height: data.height || undefined,
+      weight: data.weight || undefined,
+      bmi: data.bmi ?? undefined,
+      foodPreference: data.foodPreference || undefined,
+      exerciseFrequency: data.exerciseFrequency || undefined,
+      sleepDuration: data.sleepDuration || undefined,
+      waterIntake: data.waterIntake || undefined,
+      workingHours: data.workingHours || undefined,
+      medicalCondition: data.medicalCondition || undefined,
+      medicalConditions: data.medicalConditions || undefined,
+      goals: data.goals || undefined,
+      concern: data.concern || undefined,
+      allergies: data.allergies || undefined,
+      currentMedications: data.currentMedications || undefined,
+      additionalNotes: data.additionalNotes || undefined,
+      notes: data.notes ?? "",
+      leadSource: mapLeadSource(data.leadSource),
+      status: (data.status || 'Lead') as Patient['status'],
+    };
+
+    // 7. Update patient — uses server-resolved patientId only
+    await PatientService.updatePatient(patientId, patientData);
+
+    // 8. Record measurement
+    await PatientService.addMeasurement({
+      id: crypto.randomUUID(),
+      date: new Date().toISOString(),
+      patientId,
+      appointmentId,
+      height: data.heightCm || 0,
+      weight: data.weightKg || 0,
+      bmi: data.bmi ?? undefined,
+    });
+
+    revalidatePath("/admin/patients");
+    revalidatePath("/admin");
+
+    return { success: true, patientId };
+  } catch (error: unknown) {
+    console.error("[ACTION] publicSubmitIntakeAction error:", error);
+    return {
+      success: false,
+      error:
+        (error instanceof Error ? error.message : null) ||
+        "Failed to submit intake form.",
+    };
   }
 }

@@ -7,25 +7,25 @@ import { useState } from "react";
 
 // Key highlights to surface in the confirmation panel per package
 const PACKAGE_HIGHLIGHTS: Record<string, string[]> = {
-  'plan-basic-consultation': [
+  '11111111-1111-1111-1111-111111111111': [
     '30–45 Minute Online Video Consultation',
     'Complete Health Assessment',
     'Personalized Nutrition Guidance',
     'FREE One Week Starter Meal Guide',
   ],
-  'plan-personalized-diet': [
+  '33333333-3333-3333-3333-333333333333': [
     'Customized Diet Plan',
     'Indian Food Alternatives & Grocery Suggestions',
     'Lab Report Review',
     'FREE One Week Follow-up Support',
   ],
-  'plan-weekly-coaching': [
+  '22222222-2222-2222-2222-222222222222': [
     'Weekly Progress Tracking & Diet Adjustments',
     'WhatsApp Guidance (Business Hours)',
     'Habit Coaching & Accountability',
     'Grocery Planning & Healthy Recipes',
   ],
-  'plan-monthly-transformation': [
+  '44444444-4444-4444-4444-444444444444': [
     'Weekly Video Follow-up',
     'Unlimited Diet Adjustments',
     'Priority WhatsApp Support',
@@ -38,8 +38,8 @@ export default function Pricing() {
   const [pendingPackage, setPendingPackage] = useState<PackageSelection | null>(null);
 
   const handleCardClick = (pkg: PackageSelection) => {
-    if (pkg.id === 'plan-personalized-diet') {
-      // Just open the booking modal to start the flow
+    if (pkg.id === '33333333-3333-3333-3333-333333333333') {
+      // Recommended Plan: open the booking modal to start with Basic Consultation first
       setSelectedPackage(null);
       setIntendedPackage(pkg.id);
       setIsOpen(true);
@@ -86,7 +86,7 @@ export default function Pricing() {
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 mb-8">
           {config.business.packages.map((pkg, index) => {
-            const isPopular = pkg.id === 'plan-monthly-transformation';
+            const isPopular = pkg.id === '44444444-4444-4444-4444-444444444444';
             const isSelected = pendingPackage?.id === pkg.id;
             return (
               <motion.div
@@ -156,7 +156,7 @@ export default function Pricing() {
                       : 'bg-gray-50 text-dark border border-gray-200 hover:bg-gray-100 hover:border-gray-300'
                   }`}
                 >
-                  {pkg.id === 'plan-personalized-diet' ? pkg.ctaLabel : isSelected ? '✓ Selected' : pkg.ctaLabel}
+                  {pkg.id === '33333333-3333-3333-3333-333333333333' ? pkg.ctaLabel : isSelected ? '✓ Selected' : pkg.ctaLabel}
                 </button>
               </motion.div>
             );

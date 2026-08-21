@@ -70,6 +70,7 @@ export const config = {
     packages: [
       {
         id: '11111111-1111-1111-1111-111111111111',
+        slug: 'basic-consultation',
         name: 'Basic Consultation',
         price: 499,
         tagline: 'Perfect for first-time consultations.',
@@ -87,10 +88,11 @@ export const config = {
       },
       {
         id: '22222222-2222-2222-2222-222222222222',
-        name: 'Weekly Wellness Program',
+        slug: 'weekly-consultation',
+        name: 'Weekly Consultation',
         price: 699,
         priceSuffix: ' / Week',
-        tagline: 'Stay accountable every week.',
+        tagline: 'Structured weekly nutrition follow-up.',
         badge: '',
         features: [
           'Everything from Basic Consultation',
@@ -107,10 +109,11 @@ export const config = {
       },
       {
         id: '33333333-3333-3333-3333-333333333333',
-        name: 'Personalized Diet Plan',
+        slug: 'recommended-plan',
+        name: 'Recommended Plan',
         price: 799,
         priceSuffix: '+',
-        tagline: 'Final recommendation and pricing determined after consultation.',
+        tagline: 'Personalized plan recommended after Basic Consultation.',
         badge: 'Doctor Recommended',
         features: [
           'Customized Diet Plan',
@@ -128,12 +131,13 @@ export const config = {
       },
       {
         id: '44444444-4444-4444-4444-444444444444',
-        name: 'Monthly Transformation Program',
+        slug: 'monthly-consultation',
+        name: 'Monthly Consultation',
         price: 1999,
-        tagline: '',
+        tagline: 'Comprehensive monthly transformation program.',
         badge: 'MOST POPULAR',
         features: [
-          'Everything from Weekly Program',
+          'Everything from Weekly Consultation',
           'Four Weeks Personalized Coaching',
           'Weekly Video Follow-up',
           'Unlimited Diet Adjustments',
