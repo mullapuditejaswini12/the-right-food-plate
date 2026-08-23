@@ -38,9 +38,9 @@ export default async function PatientIntakePage({ searchParams }: { searchParams
   // Resolve patient from Supabase (fully migrated)
   const patient = await PatientService.getPatientById(appt.patientId);
   
+  // Prefill data for display only — patientId is NOT included.
+  // The server action resolves patientId from the appointment via the token.
   const prefillData = patient ? {
-    patientId: patient.id,
-    appointmentId: appt.id,
     fullName: patient.fullName || "",
     phone: patient.phone || "",
     email: patient.email || "",
@@ -69,10 +69,16 @@ export default async function PatientIntakePage({ searchParams }: { searchParams
           </p>
         </div>
 
-        <IntakeForm defaultSource="Website Intake" prefillData={prefillData} />
+        <IntakeForm
+          defaultSource="Website Intake"
+          prefillData={prefillData}
+          reservationToken={token}
+          appointmentId={apptId}
+        />
       </main>
 
       <Footer />
     </div>
   );
 }
+

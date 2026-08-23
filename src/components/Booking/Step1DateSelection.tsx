@@ -74,7 +74,7 @@ export default function Step1DateSelection() {
       className="flex flex-col h-full"
     >
       <div className="text-center mb-8">
-        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 1 of 6</span>
+        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 2 of 7</span>
         <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Select Date</h3>
         <p className="text-text-light text-sm">Choose a convenient date for your consultation.</p>
       </div>
@@ -176,7 +176,7 @@ export default function Step1DateSelection() {
           <i className="bi bi-x-lg"></i> Cancel
         </button>
         <button
-          onClick={() => setCurrentStep(2)}
+          onClick={() => setCurrentStep(3)}
           disabled={!selectedDate}
           className="px-8 py-3 bg-dark text-white rounded-full font-medium hover:bg-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg hover:shadow-xl"
         >

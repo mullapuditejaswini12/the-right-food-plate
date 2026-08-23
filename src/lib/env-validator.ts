@@ -35,10 +35,7 @@ export function validateEnvironment() {
     throw new Error(`[SECURITY FATAL] Missing critical environment variables: ${missing.join(', ')}. The application will not start with insecure fallbacks.`);
   }
 
-  // Prevent fallback to default insecure secrets
-  if (process.env.SESSION_SECRET === 'e7b4e548817b9b1e938cd48529d3eb74005ea27b9c9f6d6c91350a2bd71536ac' && config.isProduction) {
-    throw new Error(`[SECURITY FATAL] SESSION_SECRET is using the development fallback in a production environment.`);
-  }
+  // Fallback has been removed. Missing secrets will trigger the 'missing' error above.
 }
 
 // Automatically invoke on module evaluation on the server

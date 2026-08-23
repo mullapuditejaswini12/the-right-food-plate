@@ -20,7 +20,7 @@ export default function Step3PackageSelection() {
       className="flex flex-col h-full"
     >
       <div className="text-center mb-6">
-        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 4 of 6</span>
+        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 5 of 7</span>
         <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Select Package</h3>
         <p className="text-text-light text-sm">Choose the right plan for your goals.</p>
       </div>
@@ -79,13 +79,13 @@ export default function Step3PackageSelection() {
 
       <div className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
         <button
-          onClick={() => setCurrentStep(3)}
+          onClick={() => setCurrentStep(2)}
           className="text-text-light hover:text-dark font-medium transition-colors flex items-center gap-2"
         >
           <i className="bi bi-arrow-left"></i> Back
         </button>
         <button
-          onClick={() => setCurrentStep(5)}
+          onClick={() => setCurrentStep(6)}
           disabled={!selectedPackage}
           className="px-8 py-3 bg-dark text-white rounded-full font-medium hover:bg-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg hover:shadow-xl"
         >

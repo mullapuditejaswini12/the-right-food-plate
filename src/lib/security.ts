@@ -157,3 +157,83 @@ export async function verifyAdminCredentials(username: string, password: string)
     return false;
   }
 }
+
+/**
+ * Derives a 256-bit AES-GCM key from the session secret for symmetric encryption.
+ */
+async function getEncryptionKey(): Promise<CryptoKey> {
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(config.session.secret),
+    { name: "PBKDF2" },
+    false,
+    ["deriveKey"]
+  );
+  
+  return await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode("tejaswini-clinic-static-salt"),
+      iterations: 100000,
+      hash: "SHA-256"
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+/**
+ * Encrypts a plaintext string (e.g., refresh token) using AES-GCM.
+ * Format output: ivHex:cipherHex
+ */
+export async function encryptData(plaintext: string): Promise<string> {
+  if (!plaintext) return "";
+  const key = await getEncryptionKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoder.encode(plaintext)
+  );
+  
+  const ivHex = Array.from(iv).map(b => b.toString(16).padStart(2, '0')).join('');
+  const cipherHex = Array.from(new Uint8Array(encrypted)).map(b => b.toString(16).padStart(2, '0')).join('');
+  
+  return `${ivHex}:${cipherHex}`;
+}
+
+/**
+ * Decrypts an AES-GCM encrypted string back to plaintext.
+ */
+export async function decryptData(encryptedStr: string): Promise<string | null> {
+  if (!encryptedStr || !encryptedStr.includes(':')) return null;
+  
+  try {
+    const [ivHex, cipherHex] = encryptedStr.split(':');
+    
+    const ivMatch = ivHex.match(/.{1,2}/g);
+    const cipherMatch = cipherHex.match(/.{1,2}/g);
+    if (!ivMatch || !cipherMatch) return null;
+    
+    const iv = new Uint8Array(ivMatch.map(byte => parseInt(byte, 16)));
+    const ciphertext = new Uint8Array(cipherMatch.map(byte => parseInt(byte, 16)));
+    
+    const key = await getEncryptionKey();
+    
+    const decrypted = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      key,
+      ciphertext
+    );
+    
+    const decoder = new TextDecoder();
+    return decoder.decode(decrypted);
+  } catch (err) {
+    console.error("[SECURITY] Decryption error:", err);
+    return null;
+  }
+}
+

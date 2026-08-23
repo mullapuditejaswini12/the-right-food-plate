@@ -73,7 +73,7 @@ export default function Step4Confirmation() {
         ...response.appointment,
         reservationToken: response.reservationToken
       } as import("@/lib/db").Appointment);
-      setCurrentStep(6); // Go to Payment
+      setCurrentStep(7); // Show payment component
     } else if (response.overflow) {
       setIsSubmitting(false);
       setOverflowData({
@@ -107,7 +107,7 @@ export default function Step4Confirmation() {
       className="flex flex-col h-full"
     >
       <div className="text-center mb-6">
-        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 5 of 6</span>
+        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 6 of 7</span>
         <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Review Booking</h3>
         <p className="text-text-light text-sm">Please verify your details before payment.</p>
       </div>
@@ -271,7 +271,8 @@ export default function Step4Confirmation() {
 
       <div className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
         <button
-          onClick={() => setCurrentStep(4)}
+          onClick={() => setCurrentStep(5)}
+          disabled={isSubmitting}
           className="text-text-light hover:text-dark font-medium transition-colors flex items-center gap-2"
         >
           <i className="bi bi-arrow-left"></i> Back

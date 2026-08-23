@@ -6,6 +6,7 @@ import Step1PatientDetails from "./Step1PatientDetails";
 
 import Step1DateSelection from "./Step1DateSelection";
 import Step2TimeSelection from "./Step2TimeSelection";
+import Step2bGoogleAuth from "./Step2bGoogleAuth";
 import Step3PackageSelection from "./Step3PackageSelection";
 import Step4Confirmation from "./Step4Confirmation";
 import Step8Payment from "./Step8Payment";
@@ -97,12 +98,13 @@ function ModalContent() {
               />
 
               {[
-                { step: 1, label: "Date" },
-                { step: 2, label: "Time" },
-                { step: 3, label: "Patient" },
-                { step: 4, label: "Package" },
-                { step: 5, label: "Review" },
-                { step: 6, label: "Payment" }
+                { step: 1, label: "Auth" },
+                { step: 2, label: "Date" },
+                { step: 3, label: "Time" },
+                { step: 4, label: "Patient" },
+                { step: 5, label: "Package" },
+                { step: 6, label: "Review" },
+                { step: 7, label: "Payment" }
               ].map((s) => (
                 <div key={s.step} className="flex flex-col items-center gap-1 z-10 bg-gray-50 px-2">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${currentStep >= s.step ? 'bg-primary text-white' : 'bg-white border border-gray-200 text-gray-400'}`}>
@@ -119,12 +121,13 @@ function ModalContent() {
           {/* Content Area */}
           <div className="flex-1 p-6 sm:p-8 overflow-y-auto relative">
             <AnimatePresence mode="wait">
-              {currentStep === 1 && <Step1DateSelection key="step1" />}
-              {currentStep === 2 && <Step2TimeSelection key="step2" />}
-              {currentStep === 3 && <Step1PatientDetails key="step3" />}
-              {currentStep === 4 && <Step3PackageSelection key="step4" />}
-              {currentStep === 5 && <Step4Confirmation key="step5" />}
-              {currentStep === 6 && <Step8Payment key="step6" />}
+              {currentStep === 1 && <Step2bGoogleAuth key="step1" />}
+              {currentStep === 2 && <Step1DateSelection key="step2" />}
+              {currentStep === 3 && <Step2TimeSelection key="step3" />}
+              {currentStep === 4 && <Step1PatientDetails key="step4" />}
+              {currentStep === 5 && <Step3PackageSelection key="step5" />}
+              {currentStep === 6 && <Step4Confirmation key="step6" />}
+              {currentStep === 7 && <Step8Payment key="step7" />}
             </AnimatePresence>
           </div>
         </motion.div>

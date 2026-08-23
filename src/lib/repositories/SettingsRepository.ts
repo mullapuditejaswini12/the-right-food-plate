@@ -39,6 +39,7 @@ export class SettingsRepository implements ISettingsRepository {
       personalizedPlanBasePrice: data.personalized_plan_base_price,
       clinicalComplexityCharge: data.clinical_complexity_charge,
       consultationCreditEnabled: data.consultation_credit_enabled,
+      clinicGoogleRefreshToken: data.clinic_google_refresh_token,
       // Note: workingDays is populated by SettingsService
       workingDays: {} as any
     } as Settings;
@@ -53,7 +54,8 @@ export class SettingsRepository implements ISettingsRepository {
       lunch_end_time: settings.lunchEndTime,
       personalized_plan_base_price: settings.personalizedPlanBasePrice,
       clinical_complexity_charge: settings.clinicalComplexityCharge,
-      consultation_credit_enabled: settings.consultationCreditEnabled
+      consultation_credit_enabled: settings.consultationCreditEnabled,
+      clinic_google_refresh_token: settings.clinicGoogleRefreshToken
     };
 
     // Remove undefined fields
@@ -84,6 +86,7 @@ export class SettingsRepository implements ISettingsRepository {
       personalizedPlanBasePrice: data.personalized_plan_base_price,
       clinicalComplexityCharge: data.clinical_complexity_charge,
       consultationCreditEnabled: data.consultation_credit_enabled,
+      clinicGoogleRefreshToken: data.clinic_google_refresh_token,
       workingDays: {} as any
     } as Settings;
   }

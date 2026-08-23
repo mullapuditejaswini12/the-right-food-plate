@@ -491,7 +491,15 @@ export default function AdminDashboard() {
                          onChange={() => toggleAll(visibleIds)} />
                 </th>
                 <th className="p-5">Patient & Contact</th>
-                <th className="p-5">Schedule</th>
+                <th className="p-5">
+                  <button 
+                    onClick={() => setSortOrder(prev => prev === "Newest" ? "Oldest" : "Newest")}
+                    className="flex items-center gap-1.5 uppercase font-bold text-text-muted hover:text-dark transition-colors outline-none"
+                  >
+                    Schedule 
+                    <i className={`bi ${sortOrder === "Newest" ? 'bi-arrow-down' : 'bi-arrow-up'} text-[14px]`}></i>
+                  </button>
+                </th>
                 <th className="p-5">Package & Details</th>
                 <th className="p-5">Status</th>
                 <th className="p-5 pr-6 text-right">Actions</th>

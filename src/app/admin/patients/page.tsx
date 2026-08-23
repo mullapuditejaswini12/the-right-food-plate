@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { fetchDashboardData, deletePatientAction } from "@/app/actions/booking";
 import { Patient, Appointment } from "@/lib/db";
 import { mapLeadSource } from "@/lib/leadSources";
@@ -26,6 +27,7 @@ function PatientsCRMContent() {
 
   const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
   const { showToast, confirmDialog } = useAdminUI();
+  const router = useRouter();
   
   // Search logic
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -207,9 +209,14 @@ function PatientsCRMContent() {
                 </button>
               </div>
               <div className="p-8 pt-6">
-                <IntakeForm isAdmin={true} defaultSource="Manual Entry" onSuccess={() => {
+                <IntakeForm isAdmin={true} defaultSource="Manual Entry" onSuccess={(patientId) => {
                   setIsNewPatientModalOpen(false);
-                  loadData();
+                  showToast("Patient created successfully!");
+                  if (patientId) {
+                    router.push(`/admin/patients/${patientId}`);
+                  } else {
+                    loadData();
+                  }
                 }} />
               </div>
             </motion.div>

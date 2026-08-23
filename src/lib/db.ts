@@ -263,6 +263,9 @@ export interface Settings {
   personalizedPlanBasePrice?: number;
   clinicalComplexityCharge?: number;
   consultationCreditEnabled?: boolean;
+  
+  // Integrations
+  clinicGoogleRefreshToken?: string;
 }
 
 export interface DatabaseSchema {

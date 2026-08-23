@@ -64,7 +64,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
       paymentStatus: (row.payment_status as any) || undefined,
       invoiceStatus: (row.invoice_status as any) || undefined,
       transactionId: row.transaction_id || undefined,
-      meetingLink: row.meeting_link || undefined,
+      meetingLink: (row as any).calendar_events?.[0]?.google_meet_link || row.meeting_link || undefined,
       
       bookingId: row.booking_id || undefined,
       invoiceNumber: row.invoice_number || undefined,
@@ -192,7 +192,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async findById(id: string): Promise<Appointment | null> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .eq('id', id)
       .is('deleted_at', null)
       .single();
@@ -209,7 +209,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async findByReservationToken(token: string): Promise<Appointment | null> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .eq('reservation_token', token)
       .is('deleted_at', null)
       .maybeSingle();
@@ -225,7 +225,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async findByBookingReference(ref: string): Promise<Appointment | null> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .eq('booking_reference', ref)
       .is('deleted_at', null)
       .maybeSingle();
@@ -241,7 +241,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async findByPatientId(patientId: string): Promise<Appointment[]> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .eq('patient_id', patientId)
       .is('deleted_at', null)
       .order('date', { ascending: false });
@@ -257,7 +257,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async listByDate(date: string): Promise<Appointment[]> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .eq('date', date)
       .is('deleted_at', null)
       .order('start_time', { ascending: true });
@@ -273,7 +273,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async listBetweenDates(startDate: string, endDate: string): Promise<Appointment[]> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .gte('date', startDate)
       .lte('date', endDate)
       .is('deleted_at', null)
@@ -291,7 +291,7 @@ export class AppointmentsRepository implements IAppointmentsRepository {
   async listAll(): Promise<Appointment[]> {
     const { data, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('*, calendar_events(google_meet_link)')
       .is('deleted_at', null)
       .order('created_at', { ascending: false });
 

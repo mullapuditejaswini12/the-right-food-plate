@@ -8,7 +8,7 @@ import EmptyState from "@/components/Admin/UI/EmptyState";
 import { mapLeadSource } from "@/lib/leadSources";
 
 export default function TabTimeline({ patient, appointments, onUpdate }: { patient: Patient, appointments: Appointment[], onUpdate?: () => void }) {
-  type UnifiedEvent = { id: string, date: Date, type: string, title: string, desc: string, icon: string, color: string };
+  type UnifiedEvent = { id: string, date: Date, type: string, title: string, desc: string, icon: string, color: string, googleMeetLink?: string | null };
   const events: UnifiedEvent[] = [];
 
   // 1. Base Event
@@ -69,7 +69,8 @@ export default function TabTimeline({ patient, appointments, onUpdate }: { patie
         title: 'Upcoming Consultation',
         desc: `Package: ${a.packageName || a.consultationType}`,
         icon: 'bi-calendar-event-fill',
-        color: 'bg-teal-500'
+        color: 'bg-teal-500',
+        googleMeetLink: a.meetingLink
       });
     }
 
@@ -183,6 +184,19 @@ export default function TabTimeline({ patient, appointments, onUpdate }: { patie
                         </div>
                       </div>
                       <p className="text-sm text-text-light">{ev.desc}</p>
+                      
+                      {ev.googleMeetLink && (
+                        <div className="mt-3 pt-3 border-t border-gray-100">
+                          <a 
+                            href={ev.googleMeetLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors"
+                          >
+                            <i className="bi bi-camera-video-fill"></i> Join Google Meet
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}

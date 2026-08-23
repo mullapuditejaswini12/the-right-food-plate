@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { submitIntakeFormAction } from "@/app/actions/booking";
+import { adminSubmitIntakeAction, publicSubmitIntakeAction } from "@/app/actions/booking";
 import { Patient, PatientStatus } from "@/lib/db";
 import { LeadSource as PatientSource, mapLeadSource } from "@/lib/leadSources";
 
@@ -23,12 +23,15 @@ const goalOptions = [
 // For Admin usage, we might pass a different leadSource
 interface IntakeFormProps {
   defaultSource?: PatientSource;
-  onSuccess?: () => void;
+  onSuccess?: (patientId?: string) => void;
   isAdmin?: boolean;
-  prefillData?: Omit<Partial<Patient>, 'age'> & { age?: string | number, appointmentId?: string, patientId?: string };
+  prefillData?: Omit<Partial<Patient>, 'age'> & { age?: string | number };
+  // Public flow: secure token-based authorization (patientId resolved server-side)
+  reservationToken?: string;
+  appointmentId?: string;
 }
 
-export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess, isAdmin = false, prefillData }: IntakeFormProps) {
+export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess, isAdmin = false, prefillData, reservationToken, appointmentId }: IntakeFormProps) {
   const [formData, setFormData] = useState({
     fullName: "",
     age: "",
@@ -190,28 +193,51 @@ export default function IntakeForm({ defaultSource = 'Website Intake', onSuccess
     const leadSource = mapLeadSource(rawSource as string);
 
     const payload = {
-      ...formData,
-      appointmentId: prefillData?.appointmentId,
-      patientId: prefillData?.patientId,
+      fullName: formData.fullName,
+      phone: formData.phone,
+      email: formData.email,
       age: ageNum,
       heightCm: hCm,
       weightKg: weightNum,
       height: formData.height,
       weight: formData.weight,
       bmi: parseFloat(formData.bmi.toString()) || undefined,
+      gender: formData.gender,
+      city: formData.city,
+      occupation: formData.occupation,
+      foodPreference: formData.foodPreference,
+      exerciseFrequency: formData.exerciseFrequency,
+      sleepDuration: formData.sleepDuration,
+      waterIntake: formData.waterIntake,
+      workingHours: formData.workingHours,
       medicalCondition: formData.medicalConditions.join(", "),
       medicalConditions: formData.medicalConditions,
+      goals: formData.goals,
+      allergies: formData.allergies,
+      currentMedications: formData.currentMedications,
+      additionalNotes: formData.additionalNotes,
       notes: "",
       leadSource,
       status: 'Lead' as PatientStatus,
     };
 
-    const res = await submitIntakeFormAction(payload as any);
+    let res: { success: boolean; error?: string; patientId?: string };
+
+    if (isAdmin) {
+      // Admin flow: server verifies admin session via requireAdmin()
+      res = await adminSubmitIntakeAction(payload as any);
+    } else if (reservationToken && appointmentId) {
+      // Public flow: server verifies reservationToken + resolves patientId from appointment
+      res = await publicSubmitIntakeAction(reservationToken, appointmentId, payload as any);
+    } else {
+      // Public flow without token: standalone intake (new lead)
+      res = await adminSubmitIntakeAction(payload as any);
+    }
     
     if (res.success) {
       localStorage.removeItem("intakeDraft");
       setSuccess(true);
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess(res.patientId);
     } else {
       setError(res.error || "An error occurred.");
     }

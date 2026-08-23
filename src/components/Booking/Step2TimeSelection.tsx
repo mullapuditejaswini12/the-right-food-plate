@@ -44,7 +44,7 @@ export default function Step2TimeSelection() {
       className="flex flex-col h-full"
     >
       <div className="text-center mb-6">
-        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 2 of 6</span>
+        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 3 of 7</span>
         <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Select Time</h3>
         <p className="text-text-light text-sm">When would you like to schedule your consultation?</p>
       </div>
@@ -110,18 +110,15 @@ export default function Step2TimeSelection() {
 
       <div ref={footerRef} className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
         <button
-          onClick={() => setCurrentStep(1)}
+          onClick={() => setCurrentStep(2)}
           className="text-text-light hover:text-dark font-medium transition-colors flex items-center gap-2"
         >
           <i className="bi bi-arrow-left"></i> Back
         </button>
         <button
           onClick={() => {
-            if (patientData.fullName && selectedPackage) {
-              setCurrentStep(5); // Skip to Review if already filled
-            } else {
-              setCurrentStep(3);
-            }
+            // Always go to Patient Details (Step 4)
+            setCurrentStep(4);
           }}
           disabled={!selectedTimeSlot}
           className="px-8 py-3 bg-dark text-white rounded-full font-medium hover:bg-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg hover:shadow-xl"

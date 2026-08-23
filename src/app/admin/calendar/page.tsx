@@ -73,9 +73,9 @@ export default function MonthlyCalendar() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-auto lg:h-[calc(100vh-120px)] gap-6">
+    <div className="flex flex-col lg:flex-row h-auto gap-6">
       {/* Calendar View */}
-      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className={`flex-1 flex flex-col bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden transition-all duration-300 ${selectedDate ? 'lg:max-w-[70%]' : 'max-w-full'}`}>
+      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className={`flex-1 flex flex-col bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-300 ${selectedDate ? 'lg:max-w-[70%]' : 'max-w-full'}`}>
         
         <div className="p-6 sm:px-8 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
           <div>

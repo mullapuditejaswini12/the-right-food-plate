@@ -101,6 +101,18 @@ export default function TodayAgenda({ appointments, onComplete, onOpenPatient }:
                     </>
                   )}
                   
+                  {app.meetingLink && (
+                    <a 
+                      href={app.meetingLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 bg-[#E8F0FE] text-blue-700 text-xs font-bold rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1.5 border border-blue-200"
+                      title="Join Google Meet"
+                    >
+                      <i className="bi bi-camera-video-fill"></i> Meet
+                    </a>
+                  )}
+                  
                   <Link href={`/admin/appointments/${app.id}`} className="px-3 py-1.5 bg-gray-100 text-dark text-xs font-bold rounded-lg hover:bg-gray-200 transition-colors ml-auto">
                     Open
                   </Link>

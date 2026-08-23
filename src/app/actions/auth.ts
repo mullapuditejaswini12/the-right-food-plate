@@ -43,7 +43,7 @@ export async function loginAction(username?: string, password?: string) {
       httpOnly: true,
       path: "/",
       secure: config.isProduction,
-      sameSite: "strict",
+      sameSite: "lax",
       maxAge: config.session.maxAge,
     });
     
@@ -92,3 +92,29 @@ export async function requireAdmin() {
     redirect("/admin/login");
   }
 }
+
+// ==========================================
+// PATIENT AUTHENTICATION ACTIONS
+// ==========================================
+
+export async function getUserSessionAction() {
+  const { AuthService } = await import("@/lib/services/AuthService");
+  const session = await AuthService.getSession();
+  return session;
+}
+
+export async function getUserPatientAction() {
+  const { AuthService } = await import("@/lib/services/AuthService");
+  const { PatientService } = await import("@/lib/services/PatientService");
+  
+  const session = await AuthService.getSession();
+  if (!session || !session.patientId) return null;
+  
+  return await PatientService.getPatientById(session.patientId);
+}
+
+export async function logoutUserAction() {
+  const { AuthService } = await import("@/lib/services/AuthService");
+  await AuthService.clearSession();
+}
+

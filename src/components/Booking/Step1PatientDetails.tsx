@@ -93,7 +93,7 @@ export default function Step1PatientDetails() {
     }
 
     setPatientData({ ...patientData, ...data });
-    setCurrentStep(4); // Go to Package Selection
+    setCurrentStep(5); // Go to Package Selection
   };
 
   if (duplicateWarningData) {
@@ -150,7 +150,7 @@ export default function Step1PatientDetails() {
             onClick={() => {
               setForceExistingPatientId(duplicateWarningData.patient?.id || '');
               setDuplicateWarningData(null);
-              setCurrentStep(2);
+              setCurrentStep(5);
             }}
             className="w-full py-3.5 bg-primary text-white rounded-2xl font-bold hover:bg-primary-dark transition-all flex justify-center items-center gap-2 shadow-md hover:shadow-lg"
           >
@@ -170,7 +170,7 @@ export default function Step1PatientDetails() {
             onClick={() => {
               setForceNewPatient(true);
               setDuplicateWarningData(null);
-              setCurrentStep(4);
+              setCurrentStep(5);
             }}
             className="w-full py-3.5 bg-white border border-rose-200 text-rose-500 rounded-2xl font-medium hover:bg-rose-50 transition-all flex justify-center items-center gap-2 mt-2"
           >
@@ -196,7 +196,7 @@ export default function Step1PatientDetails() {
       className="flex flex-col h-full"
     >
       <div className="text-center mb-6">
-        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 3 of 6</span>
+        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 4 of 7</span>
         <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Patient Details</h3>
         <p className="text-text-light text-sm">Please provide your contact information.</p>
       </div>
@@ -206,7 +206,7 @@ export default function Step1PatientDetails() {
           
           <div className="grid sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">Full Name</label>
+              <label className="block text-sm font-medium text-dark mb-1">Full Name <span className="text-rose-500">*</span></label>
               <input 
                 {...register("fullName")}
                 className={`w-full px-4 py-2.5 rounded-xl border bg-white/50 focus:bg-white outline-none transition-all ${errors.fullName ? 'border-rose-400 focus:border-rose-500' : 'border-gray-200 focus:border-primary/50'}`}
@@ -215,7 +215,7 @@ export default function Step1PatientDetails() {
               {errors.fullName && <p className="text-xs text-rose-500 mt-1">{errors.fullName.message}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">Email Address</label>
+              <label className="block text-sm font-medium text-dark mb-1">Email Address <span className="text-rose-500">*</span></label>
               <input 
                 {...register("email")}
                 type="email"
@@ -228,7 +228,7 @@ export default function Step1PatientDetails() {
 
           <div className="grid sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">Phone Number</label>
+              <label className="block text-sm font-medium text-dark mb-1">Phone Number <span className="text-rose-500">*</span></label>
               <Controller
                 name="phone"
                 control={control}
@@ -244,7 +244,7 @@ export default function Step1PatientDetails() {
               {errors.phone && <p className="text-xs text-rose-500 mt-1">{errors.phone.message}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">City</label>
+              <label className="block text-sm font-medium text-dark mb-1">City <span className="text-rose-500">*</span></label>
               <input 
                 {...register("city")}
                 className={`w-full px-4 py-2.5 rounded-xl border bg-white/50 focus:bg-white outline-none transition-all ${errors.city ? 'border-rose-400 focus:border-rose-500' : 'border-gray-200 focus:border-primary/50'}`}
@@ -256,7 +256,7 @@ export default function Step1PatientDetails() {
 
           <div className="grid sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">Country</label>
+              <label className="block text-sm font-medium text-dark mb-1">Country <span className="text-rose-500">*</span></label>
               <input 
                 {...register("country")}
                 className={`w-full px-4 py-2.5 rounded-xl border bg-white/50 focus:bg-white outline-none transition-all ${errors.country ? 'border-rose-400 focus:border-rose-500' : 'border-gray-200 focus:border-primary/50'}`}
@@ -265,7 +265,7 @@ export default function Step1PatientDetails() {
               {errors.country && <p className="text-xs text-rose-500 mt-1">{errors.country.message}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">Age</label>
+              <label className="block text-sm font-medium text-dark mb-1">Age <span className="text-rose-500">*</span></label>
               <input 
                 type="number" 
                 {...register("age")} 
@@ -277,7 +277,7 @@ export default function Step1PatientDetails() {
 
           <div className="grid grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">Gender</label>
+              <label className="block text-sm font-medium text-dark mb-1">Gender <span className="text-rose-500">*</span></label>
               <select 
                 {...register("gender")} 
                 className={`w-full px-4 py-2.5 rounded-xl border bg-white/50 focus:bg-white outline-none transition-all ${errors.gender ? 'border-rose-400 focus:border-rose-500' : 'border-gray-200 focus:border-primary/50'}`}
@@ -296,10 +296,10 @@ export default function Step1PatientDetails() {
       <div className="mt-6 flex justify-between items-center border-t border-gray-100 pt-6">
         <button
           type="button"
-          onClick={() => setCurrentStep(2)}
-          className="text-text-light hover:text-dark font-medium transition-colors flex items-center gap-2"
+          onClick={() => setCurrentStep(3)}
+          className="text-text-muted hover:text-dark font-medium px-4 py-2 transition-colors"
         >
-          <i className="bi bi-arrow-left"></i> Back
+          <i className="bi bi-arrow-left mr-2"></i> Back to Time Selection
         </button>
         <button
           type="submit"

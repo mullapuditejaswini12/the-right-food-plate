@@ -134,6 +134,19 @@ export class BookingService {
       throw new Error(`Critical Error: Patient record ${patientId} could not be resolved from Supabase.`);
     }
 
+    // Phase 4: Identity Linking
+    const { AuthService } = await import('@/lib/services/AuthService');
+    const { UsersRepository } = await import('@/lib/repositories/UsersRepository');
+    const session = await AuthService.getSession();
+    
+    if (session && session.userId && !session.patientId) {
+      // The user is authenticated but not yet linked to this clinical patient. Link them now.
+      const usersRepo = new UsersRepository();
+      await usersRepo.update(session.userId, { patient_id: patientId });
+      // Update session with new patientId so subsequent checks pass
+      await AuthService.setSession(session.userId, session.email, session.role, patientId);
+    }
+
     // Generate specific reference and token
     const reservationToken = `res_${crypto.randomUUID()}`;
     const bookingReference = `TRFP-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -381,6 +394,35 @@ export class BookingService {
       
       const { AuditService } = await import('./AuditService');
       await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
+
+      // Phase 4: Sync to Clinic Google Calendar
+      let calendarSyncSuccess = false;
+      try {
+        const { ClinicCalendarService } = await import('./ClinicCalendarService');
+        const patient = await PatientService.getPatientById(appt.patientId);
+        if (patient) {
+          const syncRes = await ClinicCalendarService.syncAppointment(appt, patient);
+          calendarSyncSuccess = syncRes.success;
+        }
+      } catch (err) {
+        console.error('[BookingService] Failed to sync to Google Calendar:', err);
+      }
+
+      // Phase 4: Send patient confirmation email (only if calendar sync succeeded)
+      if (calendarSyncSuccess && invoice) {
+        try {
+          const { GmailService } = await import('./GmailService');
+          const patient = await PatientService.getPatientById(appt.patientId);
+          if (patient) {
+            const payments = await DatabaseService.payments.findByAppointmentId(appointmentId);
+            const emailPayment = payments && payments.length > 0 ? payments[0] : null;
+            await GmailService.sendBookingConfirmation(appt, patient, invoice, emailPayment);
+          }
+        } catch (emailErr) {
+          console.error('[BookingService] Failed to send confirmation email:', emailErr);
+        }
+      }
+
     } else {
       await DatabaseService.appointments.updatePaymentStatus(appointmentId, 'Failed');
       await PatientService.addTimelineEvent(appt.patientId, 'Payment failed via webhook', 'System', appointmentId);

@@ -275,6 +275,26 @@ export default function AdminSettings() {
               )}
             </div>
           </div>
+
+          {/* Google Integrations */}
+          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
+            <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i className="bi bi-google"></i></div>
+              Google Calendar & Email
+            </h3>
+            
+            <p className="text-sm text-text-light mb-6">
+              Connect the clinic Google account to synchronize appointments, generate Google Meet links, and send patient emails.
+            </p>
+
+            <a 
+              href="/api/admin/calendar/auth"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-dark text-white rounded-xl font-medium hover:bg-primary transition-colors focus-visible:ring-2 focus-visible:ring-primary/50 outline-none w-full sm:w-auto"
+            >
+              <i className="bi bi-link-45deg text-lg"></i>
+              Connect Google Account
+            </a>
+          </div>
           
         </div>
 

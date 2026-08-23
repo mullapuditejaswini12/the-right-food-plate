@@ -249,9 +249,21 @@ export default function AppointmentDetailsPage() {
 
           {/* Schedule Card */}
           <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
-            <h3 className="text-xl font-bold text-dark font-[var(--font-heading)] mb-6 border-b border-gray-50 pb-4">
-              <i className="bi bi-calendar-event text-primary mr-2"></i> Scheduling Information
-            </h3>
+            <div className="flex justify-between items-center mb-6 border-b border-gray-50 pb-4">
+              <h3 className="text-xl font-bold text-dark font-[var(--font-heading)]">
+                <i className="bi bi-calendar-event text-primary mr-2"></i> Scheduling Information
+              </h3>
+              {data.meetingLink && (
+                <a 
+                  href={data.meetingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-[#E8F0FE] text-blue-700 text-sm font-bold rounded-xl hover:bg-blue-100 transition-colors flex items-center gap-2 border border-blue-200"
+                >
+                  <i className="bi bi-camera-video-fill"></i> Join Google Meet
+                </a>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-4">
               <div>
                 <div className="text-xs text-text-muted font-bold uppercase tracking-wider mb-1">Scheduled Date</div>
