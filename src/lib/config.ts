@@ -49,7 +49,7 @@ export const config = {
     consultationMode: 'Online Video Consultation',
     businessEmail: process.env.CONTACT_EMAIL || 'care@therightfoodplate.in',
     businessPhone: process.env.CONTACT_PHONE || '+91 9030938066',
-    whatsappNumber: process.env.CONTACT_WHATSAPP || '+91 9030938066',
+    whatsappNumber: process.env.WHATSAPP_CONTACT_NUMBER || '+91 90309 38066',
     consultationHours: {
       weekdays: 'Monday – Saturday',
       weekdaysTime: '9:00 AM – 5:00 PM'

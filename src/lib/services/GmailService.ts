@@ -277,6 +277,8 @@ export class GmailService {
     const dietitianName = config.business.dietitianName;
     const businessEmail = config.business.businessEmail;
     const businessPhone = config.business.businessPhone;
+    const whatsappDisplay = config.business.whatsappNumber;
+    const whatsappLink = `https://wa.me/${whatsappDisplay.replace(/\D/g, '')}`;
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -332,6 +334,21 @@ export class GmailService {
       Click the button at your scheduled time, or copy:<br>
       <a href="${meetLink}" style="color:#2d6a4f;">${meetLink}</a>
     </p>
+  </td></tr>
+
+  <!-- WhatsApp Support -->
+  <tr><td style="padding:0 40px 24px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f8f5;border-left:4px solid #2d6a4f;border-radius:0 8px 8px 0;padding:16px 20px;">
+      <tr><td>
+        <h4 style="margin:0 0 4px;color:#2d6a4f;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">WhatsApp Support</h4>
+        <a href="${whatsappLink}" target="_blank" style="display:inline-block;color:#212529;font-weight:700;font-size:16px;text-decoration:none;margin-bottom:4px;">
+          ${whatsappDisplay}
+        </a>
+        <p style="margin:0;font-size:13px;color:#6c757d;line-height:1.5;">
+          For consultation questions or support, contact us on WhatsApp.
+        </p>
+      </td></tr>
+    </table>
   </td></tr>
 
   <!-- Divider -->
