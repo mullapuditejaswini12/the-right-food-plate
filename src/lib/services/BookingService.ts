@@ -73,7 +73,7 @@ export class BookingService {
     startTime: string, 
     endTime: string, 
     patientData: Omit<Patient, 'id' | 'createdAt'>, 
-    packageData?: { packageName?: string, packagePrice?: number, [key: string]: string | number | string[] | undefined },
+    packageId?: string,
     forceNewPatient?: boolean,
     forceExistingPatientId?: string,
     analyticsData?: { leadSource?: any, utmSource?: string, utmMedium?: string, utmCampaign?: string, utmContent?: string }
@@ -147,6 +147,22 @@ export class BookingService {
       await AuthService.setSession(session.userId, session.email, session.role, patientId);
     }
 
+    // Server-side Package Price Resolution
+    let trustedPackageName: string | undefined = undefined;
+    let trustedPackagePrice: number | undefined = undefined;
+    let trustedConsultationType: string | undefined = undefined;
+    
+    if (packageId) {
+      const { config } = await import('@/lib/config');
+      const foundPackage = config.business.packages.find(p => p.id === packageId);
+      if (!foundPackage) {
+        throw new Error("Invalid package selected.");
+      }
+      trustedPackageName = foundPackage.name;
+      trustedPackagePrice = foundPackage.price;
+      trustedConsultationType = config.business.consultationMode;
+    }
+
     // Generate specific reference and token
     const reservationToken = `res_${crypto.randomUUID()}`;
     const bookingReference = `TRFP-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -173,7 +189,9 @@ export class BookingService {
           author: "System"
         }
       ],
-      ...(packageData || {}),
+      packageName: trustedPackageName,
+      packagePrice: trustedPackagePrice,
+      consultationType: trustedConsultationType,
       paymentStatus: 'Pending',
       invoiceStatus: 'Pending',
       leadSource: analyticsData?.leadSource,
@@ -331,106 +349,96 @@ export class BookingService {
     return { success: true };
   }
 
-  static async verifyPayment(appointmentId: string, reservationToken: string, status: 'success' | 'failure' = 'success') {
+  static async fulfillVerifiedPayment(appointmentId: string, paymentData: { razorpayPaymentId: string, razorpayOrderId: string, amount: number, currency: string }) {
     const appt = await DatabaseService.appointments.findById(appointmentId);
     if (!appt) return { success: false, error: "Appointment not found." };
     
-    if (appt.reservationToken !== reservationToken) {
-      return { success: false, error: "Unauthorized." };
+    // Idempotency Check
+    if (appt.paymentStatus === 'Paid') {
+      return { success: true, message: "Payment already fulfilled" };
     }
 
-    if (appt.status === 'Expired') {
-      return { success: false, error: "Reservation has expired." };
-    }
+    const transactionId = paymentData.razorpayPaymentId;
+    const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    if (status === 'success') {
-      const transactionId = crypto.randomUUID();
-      const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      let invoice = await DatabaseService.invoices.findByAppointment(appointmentId);
-      if (!invoice) {
-        invoice = await DatabaseService.invoices.create({
-          id: crypto.randomUUID(),
-          patientId: appt.patientId,
-          appointmentId: appt.id,
-          status: 'Paid',
-          basePrice: appt.packagePrice || 0,
-          clinicalComplexityCharge: 0,
-          additionalServicesCharge: 0,
-          consultationCredit: 0,
-          finalTotal: appt.packagePrice || 0,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        } as any);
-      } else {
-        await DatabaseService.invoices.update(invoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
-      }
-
-      await DatabaseService.appointments.update(appointmentId, { 
-        paymentStatus: 'Paid',
-        status: 'Booked',
-        transactionId,
-        receiptNumber,
-        invoiceNumber: invoice.id
-      });
-
-      await DatabaseService.payments.create({
-        id: transactionId,
-        appointment_id: appt.id,
-        patient_id: appt.patientId,
-        gateway: 'mock_gateway',
-        gateway_transaction_id: transactionId,
-        currency: 'INR',
-        amount: appt.packagePrice || 0,
-        payment_status: 'Paid',
-        payment_method: 'Card',
-        paid_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+    let invoice = await DatabaseService.invoices.findByAppointment(appointmentId);
+    if (!invoice) {
+      invoice = await DatabaseService.invoices.create({
+        id: crypto.randomUUID(),
+        patientId: appt.patientId,
+        appointmentId: appt.id,
+        status: 'Paid',
+        basePrice: appt.packagePrice || 0,
+        clinicalComplexityCharge: 0,
+        additionalServicesCharge: 0,
+        consultationCredit: 0,
+        finalTotal: appt.packagePrice || 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       } as any);
+    } else {
+      await DatabaseService.invoices.update(invoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
+    }
 
-      await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
-      await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
-      
-      const { AuditService } = await import('./AuditService');
-      await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
+    await DatabaseService.appointments.update(appointmentId, { 
+      paymentStatus: 'Paid',
+      status: 'Booked',
+      transactionId, // Using transactionId for Razorpay Payment ID
+      bookingReference: paymentData.razorpayOrderId, // Using bookingReference for Razorpay Order ID
+      receiptNumber,
+      invoiceNumber: invoice.id
+    });
 
-      // Phase 4: Sync to Clinic Google Calendar
-      let calendarSyncSuccess = false;
+    await DatabaseService.payments.create({
+      id: transactionId,
+      appointment_id: appt.id,
+      patient_id: appt.patientId,
+      gateway: 'razorpay',
+      gateway_transaction_id: transactionId,
+      gateway_order_id: paymentData.razorpayOrderId,
+      currency: paymentData.currency,
+      amount: paymentData.amount,
+      payment_status: 'Paid',
+      payment_method: 'Online',
+      paid_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    } as any);
+
+    await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
+    await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
+    
+    const { AuditService } = await import('./AuditService');
+    await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
+
+    // Phase 4: Sync to Clinic Google Calendar
+    let calendarSyncSuccess = false;
+    try {
+      const { ClinicCalendarService } = await import('./ClinicCalendarService');
+      const patient = await PatientService.getPatientById(appt.patientId);
+      if (patient) {
+        const syncRes = await ClinicCalendarService.syncAppointment(appt, patient);
+        calendarSyncSuccess = syncRes.success;
+      }
+    } catch (err) {
+      console.error('[BookingService] Failed to sync to Google Calendar:', err);
+    }
+
+    // Phase 4: Send patient confirmation email (only if calendar sync succeeded)
+    if (calendarSyncSuccess && invoice) {
       try {
-        const { ClinicCalendarService } = await import('./ClinicCalendarService');
+        const { GmailService } = await import('./GmailService');
         const patient = await PatientService.getPatientById(appt.patientId);
         if (patient) {
-          const syncRes = await ClinicCalendarService.syncAppointment(appt, patient);
-          calendarSyncSuccess = syncRes.success;
+          const payments = await DatabaseService.payments.findByAppointmentId(appointmentId);
+          const emailPayment = payments && payments.length > 0 ? payments[0] : null;
+          await GmailService.sendBookingConfirmation(appt, patient, invoice, emailPayment);
         }
-      } catch (err) {
-        console.error('[BookingService] Failed to sync to Google Calendar:', err);
+      } catch (emailErr) {
+        console.error('[BookingService] Failed to send confirmation email:', emailErr);
       }
-
-      // Phase 4: Send patient confirmation email (only if calendar sync succeeded)
-      if (calendarSyncSuccess && invoice) {
-        try {
-          const { GmailService } = await import('./GmailService');
-          const patient = await PatientService.getPatientById(appt.patientId);
-          if (patient) {
-            const payments = await DatabaseService.payments.findByAppointmentId(appointmentId);
-            const emailPayment = payments && payments.length > 0 ? payments[0] : null;
-            await GmailService.sendBookingConfirmation(appt, patient, invoice, emailPayment);
-          }
-        } catch (emailErr) {
-          console.error('[BookingService] Failed to send confirmation email:', emailErr);
-        }
-      }
-
-    } else {
-      await DatabaseService.appointments.updatePaymentStatus(appointmentId, 'Failed');
-      await PatientService.addTimelineEvent(appt.patientId, 'Payment failed via webhook', 'System', appointmentId);
-      
-      const { AuditService } = await import('./AuditService');
-      await AuditService.log('Payment Failed', 'Appointment', appointmentId, 'System Webhook');
     }
-    
+
     return { success: true };
   }
 

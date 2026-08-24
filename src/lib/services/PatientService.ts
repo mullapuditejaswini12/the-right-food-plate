@@ -118,34 +118,19 @@ export class PatientService {
       ? allPatients.find(p => p.email && p.email.toLowerCase() === sanitizedEmail) 
       : null;
     
-    // Case A: Same Phone AND Same Email → auto-link
+    // Case A: Same Phone AND Same Email
     if (phoneMatch && emailMatch && phoneMatch.id === emailMatch.id) {
-      const updatePayload = this.buildSafeMergePayload(phoneMatch, patientData);
-      if (Object.keys(updatePayload).length > 0) {
-        await this.patientsRepo.update(phoneMatch.id, updatePayload);
-      }
-      await this.addTimelineEvent(phoneMatch.id, 'Patient auto-linked to new booking (phone + email match)');
-      return phoneMatch.id;
+      throw new Error("An account with this email and phone already exists. Please log in with Google to book your appointment.");
     }
     
-    // Case A variant: Phone matches, no email provided or email field empty → auto-link
+    // Case A variant: Phone matches, no email provided or email field empty
     if (phoneMatch && (!sanitizedEmail || !emailMatch)) {
-      const updatePayload = this.buildSafeMergePayload(phoneMatch, patientData);
-      if (Object.keys(updatePayload).length > 0) {
-        await this.patientsRepo.update(phoneMatch.id, updatePayload);
-      }
-      await this.addTimelineEvent(phoneMatch.id, 'Patient auto-linked to new booking (phone match)');
-      return phoneMatch.id;
+      throw new Error("An account with this phone number already exists. Please log in with Google to book your appointment.");
     }
     
-    // Case A variant: Email matches, no phone match → auto-link  
+    // Case A variant: Email matches, no phone match
     if (emailMatch && !phoneMatch) {
-      const updatePayload = this.buildSafeMergePayload(emailMatch, patientData);
-      if (Object.keys(updatePayload).length > 0) {
-        await this.patientsRepo.update(emailMatch.id, updatePayload);
-      }
-      await this.addTimelineEvent(emailMatch.id, 'Patient auto-linked to new booking (email match)');
-      return emailMatch.id;
+      throw new Error("An account with this email already exists. Please log in with Google to book your appointment.");
     }
     
     // Case B/C: Conflicting matches

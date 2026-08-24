@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifySession } from '@/lib/security';
-import { cookies } from 'next/headers';
 import { DatabaseService } from '@/lib/services/DatabaseService';
 import { InvoicePdfService } from '@/lib/services/InvoicePdfService';
 
@@ -10,13 +8,14 @@ export async function GET(
 ) {
   try {
     // 1. Authenticate Admin (API Safe)
-    const cookieStore = await cookies();
-    const token = cookieStore.get('admin_session')?.value;
-    if (!token) {
-      return new NextResponse('Unauthorized', { status: 401 });
-    }
-    const payloadStr = await verifySession(token);
-    if (!payloadStr) {
+    const { requireAdmin } = await import('@/app/actions/auth');
+    
+    try {
+      await requireAdmin();
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
+        throw error; // Allow Next.js to handle the redirect
+      }
       return new NextResponse('Unauthorized', { status: 401 });
     }
 

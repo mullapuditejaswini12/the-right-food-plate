@@ -4,8 +4,15 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBooking } from "./BookingContext";
-import { createPaymentIntent, verifyPaymentWebhook } from "@/app/actions/booking";
+import { createPaymentIntent, verifyRazorpayCheckoutAction } from "@/app/actions/booking";
 import { useRouter } from "next/navigation";
+import Script from "next/script";
+
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
 
 export default function Step8Payment() {
   const { 
@@ -23,8 +30,6 @@ export default function Step8Payment() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-
-
   const handlePayment = async () => {
     if (!confirmedAppointment) {
       setError("No pending appointment found. Please go back and try again.");
@@ -34,36 +39,57 @@ export default function Step8Payment() {
     setIsSubmitting(true);
     setError(null);
     
-    // Step 1: Create Mock Payment Intent
-    const intentRes = await createPaymentIntent(confirmedAppointment.packagePrice || 0, confirmedAppointment.bookingReference || '');
+    // Step 1: Create Real Payment Intent
+    const intentRes = await createPaymentIntent(confirmedAppointment.id);
     if (!intentRes.success) {
        setError(intentRes.error || "Failed to create payment intent.");
        setIsSubmitting(false);
        return;
     }
 
-    // Step 2: Mock Frontend Checkout (Simulate UI Delay)
-    await new Promise(res => setTimeout(res, 2000));
-    
-    // Step 3: Backend Webhook Verification
-    // The reservationToken was merged into the object during Step4Confirmation
-     
-    const token = (confirmedAppointment as any).reservationToken;
-    const verifyRes = await verifyPaymentWebhook(confirmedAppointment.id, token || '');
-    setIsSubmitting(false);
-
-    if (verifyRes.success) {
-      setConfirmedAppointment({ ...confirmedAppointment, status: 'Booked', paymentStatus: 'Paid' });
-      router.push(`/patient-intake?token=${token}&apptId=${confirmedAppointment.id}`);
-    } else {
-      setError(verifyRes.error || "Payment verification failed.");
-      if (verifyRes.error === "Reservation has expired.") {
-        setTimeout(() => {
-          setConfirmedAppointment(null); // Clear the expired slot
-          setCurrentStep(1); // Return to Date & Time selection
-        }, 3000);
+    // Step 2: Initialize Razorpay Checkout
+    const options = {
+      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, // Safe public key
+      amount: intentRes.amount, 
+      currency: intentRes.currency,
+      name: "The Right Food Plate",
+      description: "Consultation Payment",
+      order_id: intentRes.orderId,
+      prefill: {
+        name: patientData?.fullName,
+        email: patientData?.email,
+        contact: patientData?.phone,
+      },
+      handler: async function (response: any) {
+        // Step 3: Server-Side Signature Verification
+        const verifyRes = await verifyRazorpayCheckoutAction(
+          response.razorpay_payment_id,
+          response.razorpay_order_id,
+          response.razorpay_signature
+        );
+        
+        setIsSubmitting(false);
+        if (verifyRes.success) {
+          const token = (confirmedAppointment as any).reservationToken;
+          setConfirmedAppointment({ ...confirmedAppointment, status: 'Booked', paymentStatus: 'Paid' });
+          router.push(`/patient-intake?token=${token}&apptId=${confirmedAppointment.id}`);
+        } else {
+          setError(verifyRes.error || "Payment verification failed.");
+        }
+      },
+      theme: {
+        color: "#4ade80",
       }
-    }
+    };
+
+    const rzp1 = new window.Razorpay(options);
+    
+    rzp1.on('payment.failed', function (response: any) {
+       setIsSubmitting(false);
+       setError(`Payment Failed: ${response.error.description}`);
+    });
+
+    rzp1.open();
   };
 
   const formattedDate = selectedDate?.toLocaleDateString('en-US', {
@@ -158,9 +184,12 @@ export default function Step8Payment() {
       exit={{ opacity: 0, x: -20 }}
       className="flex flex-col h-full"
     >
-      <div className="text-center mb-6">
-        <span className="inline-block px-3 py-1 bg-primary/10 text-primary rounded-full text-[10px] font-bold mb-3 uppercase tracking-wider">Step 6 of 6</span>
-        <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Secure Payment</h3>
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600 mb-4 shadow-sm border border-green-200">
+          <i className="bi bi-shield-lock text-2xl"></i>
+        </div>
+        <h3 className="text-2xl font-bold text-dark font-[var(--font-heading)] mb-2">Secure Checkout</h3>
         <p className="text-text-light text-sm">Complete your payment to confirm the appointment.</p>
       </div>
 
@@ -200,7 +229,7 @@ export default function Step8Payment() {
             <div className="p-6">
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800 mb-6 flex items-start gap-3">
                 <i className="bi bi-info-circle-fill text-blue-500 mt-0.5"></i>
-                <p>This is a simulated payment gateway. Clicking the button below will immediately process your booking.</p>
+                <p>Clicking the button below will open the secure Razorpay checkout.</p>
               </div>
 
               <div className="space-y-4 text-sm">

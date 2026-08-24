@@ -30,7 +30,12 @@ export async function middleware(request: NextRequest) {
   }
 
   // Admin Route Protection
-  if (path.startsWith('/admin') && !path.startsWith('/admin/login')) {
+  if (
+    path.startsWith('/admin') &&
+    !path.startsWith('/admin/login') &&
+    !path.startsWith('/admin/forgot-password') &&
+    !path.startsWith('/admin/reset-password')
+  ) {
     const sessionCookie = request.cookies.get('admin_session');
 
     if (!sessionCookie || !sessionCookie.value) {

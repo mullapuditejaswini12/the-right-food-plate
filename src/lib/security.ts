@@ -107,20 +107,22 @@ export async function hashPasswordPBKDF2(password: string): Promise<string> {
   return `${iterations}:${saltHex}:${hashHex}`;
 }
 
+import { DatabaseService } from "./services/DatabaseService";
+import { Admin } from "./db";
+
 /**
- * Compares a plaintext username & password against stored env configurations using PBKDF2.
+ * Compares a plaintext username & password against the admins table using PBKDF2.
  */
-export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
-  if (!username || !password) return false;
+export async function verifyAdminCredentials(username: string, password: string): Promise<Admin | null> {
+  if (!username || !password) return null;
   
-  // Fail fast if env variables are empty or corrupted
-  if (!config.admin.username || !config.admin.passwordHash) return false;
-  if (username !== config.admin.username) return false;
+  const admin = await DatabaseService.admins.findByUsername(username);
+  if (!admin || !admin.password_hash || !admin.is_active) return null;
   
-  const storedHash = config.admin.passwordHash;
+  const storedHash = admin.password_hash;
   if (!storedHash.includes(':')) {
-    console.error("[SECURITY FATAL] Stored password hash is not in PBKDF2 format (iterations:saltHex:hashHex).");
-    return false;
+    console.error("[SECURITY FATAL] Stored password hash is not in PBKDF2 format.");
+    return null;
   }
   
   try {
@@ -128,7 +130,7 @@ export async function verifyAdminCredentials(username: string, password: string)
     const iterations = parseInt(iterStr, 10);
     
     const saltMatch = saltHex.match(/.{1,2}/g);
-    if (!saltMatch) return false;
+    if (!saltMatch) return null;
     const salt = new Uint8Array(saltMatch.map(byte => parseInt(byte, 16)));
     
     const keyMaterial = await crypto.subtle.importKey(
@@ -151,12 +153,23 @@ export async function verifyAdminCredentials(username: string, password: string)
     );
     
     const attemptHashHex = Array.from(new Uint8Array(derivedBits)).map(b => b.toString(16).padStart(2, '0')).join('');
-    return attemptHashHex === hashHex;
+    return attemptHashHex === hashHex ? admin : null;
   } catch (err) {
     console.error("[SECURITY] Password verification error:", err);
-    return false;
+    return null;
   }
 }
+
+/**
+ * Creates a fast SHA-256 hash for reset tokens (to store in DB)
+ */
+export async function hashResetToken(token: string): Promise<string> {
+  const data = encoder.encode(token);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 
 /**
  * Derives a 256-bit AES-GCM key from the session secret for symmetric encryption.

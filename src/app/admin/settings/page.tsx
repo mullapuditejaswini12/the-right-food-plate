@@ -63,6 +63,41 @@ export default function AdminSettings() {
     setIsSaving(false);
   };
 
+  // New Password State
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      showToast("New passwords do not match", "error");
+      return;
+    }
+    if (newPassword.length < 8) {
+      showToast("New password must be at least 8 characters", "error");
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      const { changePasswordAction } = await import("@/app/actions/auth");
+      const result = await changePasswordAction(currentPassword, newPassword);
+      if (result.success) {
+        showToast("Password updated successfully");
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      } else {
+        showToast(result.error || "Failed to update password", "error");
+      }
+    } catch (error) {
+      showToast("An error occurred", "error");
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
   const handleRemoveOverride = async (id: string) => {
     setIsSaving(true);
     await removeOverrideAction(id);
@@ -284,16 +319,73 @@ export default function AdminSettings() {
             </h3>
             
             <p className="text-sm text-text-light mb-6">
-              Connect the clinic Google account to synchronize appointments, generate Google Meet links, and send patient emails.
+              The clinic Google account synchronizes appointments, generates Google Meet links, and sends patient emails. 
+              Manage authentication securely from the Admin Login page.
             </p>
 
-            <a 
-              href="/api/admin/calendar/auth"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-dark text-white rounded-xl font-medium hover:bg-primary transition-colors focus-visible:ring-2 focus-visible:ring-primary/50 outline-none w-full sm:w-auto"
-            >
-              <i className="bi bi-link-45deg text-lg"></i>
-              Connect Google Account
-            </a>
+            {settings.clinicGoogleRefreshToken ? (
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-100 text-sm font-medium">
+                <i className="bi bi-check-circle-fill"></i>
+                Connected
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-50 text-gray-600 rounded-lg border border-gray-200 text-sm font-medium">
+                <i className="bi bi-dash-circle"></i>
+                Not Connected
+              </div>
+            )}
+          </div>
+
+          {/* Change Password */}
+          <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
+            <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-6 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-sm"><i className="bi bi-shield-lock"></i></div>
+              Change Admin Password
+            </h3>
+            
+            <form onSubmit={handlePasswordChange} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-text-muted mb-1 uppercase">Current Password</label>
+                <input 
+                  type="password" 
+                  value={currentPassword} 
+                  onChange={e => setCurrentPassword(e.target.value)} 
+                  required
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white outline-none" 
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-text-muted mb-1 uppercase">New Password</label>
+                  <input 
+                    type="password" 
+                    value={newPassword} 
+                    onChange={e => setNewPassword(e.target.value)} 
+                    required
+                    minLength={8}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white outline-none" 
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-text-muted mb-1 uppercase">Confirm Password</label>
+                  <input 
+                    type="password" 
+                    value={confirmPassword} 
+                    onChange={e => setConfirmPassword(e.target.value)} 
+                    required
+                    minLength={8}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white outline-none" 
+                  />
+                </div>
+              </div>
+              <button 
+                type="submit" 
+                disabled={isChangingPassword || !currentPassword || !newPassword || !confirmPassword} 
+                className="w-full py-3 mt-2 bg-red-50 text-red-600 border border-red-100 hover:bg-red-600 hover:text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-50"
+              >
+                {isChangingPassword ? "Updating..." : "Update Password"}
+              </button>
+            </form>
           </div>
           
         </div>

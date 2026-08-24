@@ -62,9 +62,8 @@ export default function Step4Confirmation() {
       startTime, 
       endTime, 
       patientData as unknown as Parameters<typeof createPendingAppointment>[3], 
-      packageData,
+      selectedPackage?.id,
       forceNewPatient,
-      forceExistingPatientId || undefined,
       analyticsData
     );
 

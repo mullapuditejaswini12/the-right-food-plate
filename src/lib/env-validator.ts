@@ -21,13 +21,11 @@ export function validateEnvironment() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) missing.push('NEXT_PUBLIC_SUPABASE_ANON_KEY');
   
   if (!process.env.SESSION_SECRET) missing.push('SESSION_SECRET');
-  if (!process.env.ADMIN_USERNAME) missing.push('ADMIN_USERNAME');
-  if (!process.env.ADMIN_PASSWORD_HASH) missing.push('ADMIN_PASSWORD_HASH');
   
   // Group B - Feature-Specific (Razorpay)
   // Only validate if Razorpay is actively being configured
-  if (process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET) {
-    if (!process.env.RAZORPAY_KEY_ID) missing.push('RAZORPAY_KEY_ID');
+  if (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET) {
+    if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) missing.push('NEXT_PUBLIC_RAZORPAY_KEY_ID');
     if (!process.env.RAZORPAY_KEY_SECRET) missing.push('RAZORPAY_KEY_SECRET');
   }
 

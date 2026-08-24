@@ -89,9 +89,8 @@ export async function createPendingAppointment(
   blockStartTime: string,
   blockEndTime: string,
   patientData: Omit<Patient, 'id' | 'createdAt'>,
-  packageData?: { packageName: string, packagePrice: number, consultationType: string, optionalAddons?: string[], discount?: number },
+  packageId?: string,
   forceNewPatient?: boolean,
-  forceExistingPatientId?: string,
   analyticsData?: { leadSource?: any, utmSource?: string, utmMedium?: string, utmCampaign?: string, utmContent?: string }
 ) {
   try {
@@ -106,14 +105,19 @@ export async function createPendingAppointment(
       throw new Error("Missing required patient information.");
     }
 
+    // Secure Identity Resolution
+    const { AuthService } = await import("@/lib/services/AuthService");
+    const session = await AuthService.getSession();
+    const secureExistingPatientId = session?.patientId || undefined;
+
     const result = await BookingService.initiateBookingLock(
       date,
       blockStartTime,
       blockEndTime,
       patientData,
-      packageData,
+      packageId,
       forceNewPatient,
-      forceExistingPatientId,
+      secureExistingPatientId,
       analyticsData
     );
 
@@ -126,27 +130,81 @@ export async function createPendingAppointment(
   }
 }
 
-export async function createPaymentIntent(amount: number, bookingReference: string) {
+export async function createPaymentIntent(appointmentId: string) {
   try {
-    const order = await PaymentAdapter.createMockOrder(amount, 'INR', bookingReference);
-    return { success: true, orderId: order.id };
+    const { DatabaseService } = await import("@/lib/services/DatabaseService");
+    const appointment = await DatabaseService.appointments.findById(appointmentId);
+    
+    if (!appointment || !appointment.packagePrice) {
+      throw new Error("Invalid appointment or missing package price.");
+    }
+
+    if (appointment.paymentStatus === 'Paid') {
+      throw new Error("Appointment is already paid.");
+    }
+
+    const order = await PaymentAdapter.createOrder(appointment.packagePrice, 'INR', appointment.id);
+    
+    // Save Razorpay order ID to bookingReference (as per instructions)
+    await DatabaseService.appointments.update(appointment.id, {
+      bookingReference: order.id
+    });
+
+    return { 
+      success: true, 
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency
+    };
   } catch (e: unknown) {
     console.error("[createPaymentIntent] Error:", e);
     return { success: false, error: "Failed to create payment intent." };
   }
 }
 
-export async function verifyPaymentWebhook(appointmentId: string, reservationToken: string, status: 'success' | 'failure' = 'success') {
+export async function verifyRazorpayCheckoutAction(razorpayPaymentId: string, razorpayOrderId: string, razorpaySignature: string) {
   try {
-    const result = await BookingService.verifyPayment(appointmentId, reservationToken, status);
+    const { config } = await import('@/lib/config');
+    const crypto = await import('crypto');
+    
+    // 1. Verify Signature
+    const secret = config.payments.razorpayKeySecret;
+    if (!secret) throw new Error("Server not configured for Razorpay");
+    
+    const hmac = crypto.createHmac('sha256', secret);
+    hmac.update(razorpayOrderId + "|" + razorpayPaymentId);
+    const expectedSignature = hmac.digest('hex');
+    
+    if (expectedSignature !== razorpaySignature) {
+      console.error("Signature mismatch");
+      return { success: false, error: "Invalid payment signature." };
+    }
+    
+    // 2. Load appointment using the trusted server-side order ID (bookingReference)
+    const { DatabaseService } = await import('@/lib/services/DatabaseService');
+    const appointments = await DatabaseService.appointments.listAll();
+    const appointment = appointments.find((a: any) => a.bookingReference === razorpayOrderId);
+    
+    if (!appointment) {
+      return { success: false, error: "Appointment not found for this order." };
+    }
+    
+    // 3. Fulfill Payment
+    const paymentData = {
+      razorpayPaymentId,
+      razorpayOrderId,
+      amount: appointment.packagePrice || 0, // Using server-side authoritative price
+      currency: 'INR'
+    };
+    
+    const result = await BookingService.fulfillVerifiedPayment(appointment.id, paymentData);
     if (!result.success) return result;
 
     revalidatePath("/admin");
-
     return { success: true };
   } catch (e: unknown) {
-    console.error("[verifyPaymentWebhook] Error:", e);
-    return { success: false, error: "Webhook verification failed." };
+    console.error("[verifyRazorpayCheckoutAction] Error:", e);
+    return { success: false, error: "Checkout verification failed." };
   }
 }
 
@@ -196,8 +254,8 @@ export async function checkDuplicatePatientAction(phone: string, email: string) 
 // ==========================================
 
 export async function fetchDashboardData() {
+  await requireAdmin();
   try {
-    await requireAdmin();
     return await BookingService.getDashboardData();
   } catch (error) {
     console.error("[ACTION] Dashboard data fetch error:", error);
@@ -539,10 +597,10 @@ export async function bulkDeleteAppointmentsAction(ids: string[]) {
 export async function adminSubmitIntakeAction(
   payload: Record<string, unknown>
 ) {
-  try {
-    // 1. Server-side admin authorization — throws/redirects if not admin
-    await requireAdmin();
+  // 1. Server-side admin authorization — throws/redirects if not admin
+  await requireAdmin();
 
+  try {
     // 2. Server-side Zod validation
     const parsed = intakeFormSchema.safeParse(payload);
     if (!parsed.success) {

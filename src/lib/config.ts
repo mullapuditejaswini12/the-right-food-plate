@@ -15,11 +15,6 @@ export const config = {
     demoMode: process.env.NEXT_PUBLIC_DEMO_MODE !== 'false', // Default to true unless explicitly disabled
   },
 
-  admin: {
-    username: process.env.ADMIN_USERNAME || '',
-    passwordHash: process.env.ADMIN_PASSWORD_HASH || '',
-  },
-
   session: {
     // Secret for signing cookies
     secret: process.env.SESSION_SECRET || '',
@@ -36,7 +31,7 @@ export const config = {
   },
   
   payments: {
-    razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
+    razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
     razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
   },
 

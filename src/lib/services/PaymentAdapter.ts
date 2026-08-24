@@ -1,45 +1,31 @@
-// No external dependencies for ID generation
+import Razorpay from 'razorpay';
+import { config } from '../config';
 
 export class PaymentAdapter {
   
+  private static getRazorpayInstance() {
+    if (!config.payments.razorpayKeyId || !config.payments.razorpayKeySecret) {
+      throw new Error("Razorpay credentials are not configured.");
+    }
+    return new Razorpay({
+      key_id: config.payments.razorpayKeyId,
+      key_secret: config.payments.razorpayKeySecret,
+    });
+  }
+
   /**
-   * Generates a mock payment order matching Razorpay's API shape.
-   * In a real implementation, this calls Razorpay Orders API.
+   * Generates a payment order using Razorpay's API.
    */
-  static async createMockOrder(amount: number, currency: string = 'INR', reference: string) {
-    await new Promise(res => setTimeout(res, 500)); // Network delay simulation
-    return {
-      id: `order_mock_${crypto.randomUUID().substring(0, 8)}`,
-      amount: amount * 100, // Razorpay uses paise
+  static async createOrder(amount: number, currency: string = 'INR', reference: string) {
+    const rzp = this.getRazorpayInstance();
+    
+    const options = {
+      amount: Math.round(amount * 100), // Razorpay uses paise
       currency,
       receipt: reference,
-      status: 'created'
     };
+    
+    const order = await rzp.orders.create(options);
+    return order;
   }
-
-  /**
-   * Simulates the frontend checkout interaction.
-   */
-  static async mockCheckout(orderId: string) {
-    // Artificial delay for UX
-    await new Promise(res => setTimeout(res, 2000));
-    return {
-      paymentId: `pay_mock_${crypto.randomUUID().substring(0, 8)}`,
-      orderId,
-      signature: 'mock_signature_valid',
-      status: 'SUCCESS'
-    };
-  }
-  
-  /**
-   * Simulates user cancelling payment mid-checkout.
-   */
-  static async cancelMockOrder() {
-    await new Promise(res => setTimeout(res, 300));
-    return {
-      status: 'FAILED',
-      reason: 'User cancelled'
-    };
-  }
-
 }

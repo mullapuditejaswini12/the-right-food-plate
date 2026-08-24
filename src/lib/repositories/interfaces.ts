@@ -130,6 +130,7 @@ export interface IAdminsRepository {
   findById(id: string): Promise<Admin | null>;
   findByUsername(username: string): Promise<Admin | null>;
   findByEmail(email: string): Promise<Admin | null>;
+  findByResetToken(hash: string): Promise<Admin | null>;
 }
 
 export interface ICalendarEventsRepository {

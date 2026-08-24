@@ -23,7 +23,7 @@ export class ClinicCalendarService {
     return process.env.GOOGLE_CLINIC_CALENDAR_ID || 'primary';
   }
 
-  static getAuthorizationUrl(): string {
+  static getAuthorizationUrl(state: string): string {
     const rootUrl = 'https://accounts.google.com/o/oauth2/v2/auth';
     const options = new URLSearchParams({
       redirect_uri: this.redirectUri,
@@ -31,13 +31,14 @@ export class ClinicCalendarService {
       access_type: 'offline', // Crucial: forces return of refresh token
       prompt: 'consent',      // Crucial: forces re-consent to get refresh token
       response_type: 'code',
-      scope: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send',
+      scope: 'openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send',
+      state: state
     });
 
     return `${rootUrl}?${options.toString()}`;
   }
 
-  static async exchangeCodeForRefreshToken(code: string): Promise<boolean> {
+  static async exchangeCodeForTokens(code: string): Promise<Record<string, unknown>> {
     const url = 'https://oauth2.googleapis.com/token';
     const values = new URLSearchParams({
       code,
@@ -58,26 +59,24 @@ export class ClinicCalendarService {
     if (!response.ok) {
       const err = await response.text();
       console.error('[ClinicCalendar] Token exchange failed:', err);
-      return false;
+      throw new Error('Failed to exchange code for tokens');
     }
 
-    const data = await response.json();
-    
-    // Sometimes Google only returns refresh_token on the FIRST authorization.
-    if (data.refresh_token) {
-      const encrypted = await encryptData(data.refresh_token);
-      await SettingsService.updateSettings({ clinicGoogleRefreshToken: encrypted });
-      return true;
+    return await response.json();
+  }
+
+  static async getUserProfile(accessToken: string): Promise<{ email: string; email_verified: boolean }> {
+    const response = await fetch(`https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${accessToken}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to retrieve Google user profile.');
     }
 
-    // If no refresh token, check if we already have one saved
-    const settings = await SettingsService.getSettings();
-    if (settings.clinicGoogleRefreshToken) {
-      return true;
-    }
-
-    console.error('[ClinicCalendar] No refresh token returned. Admin must revoke app access in Google Account and try again.');
-    return false;
+    return response.json();
   }
 
   private static async getAccessToken(): Promise<string | null> {

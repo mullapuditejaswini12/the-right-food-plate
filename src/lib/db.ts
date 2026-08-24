@@ -372,6 +372,9 @@ export interface Admin {
   password_hash: string;
   role: string;
   is_active: boolean;
+  reset_token_hash?: string | null;
+  reset_token_expires_at?: string | null;
+  session_version: number;
   last_login?: string;
   deleted_at?: string;
   created_at: string;

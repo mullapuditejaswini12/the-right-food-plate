@@ -37,7 +37,7 @@ export class AuthService {
     cookieStore.delete("user_session");
   }
 
-  static async setSession(userId: string, email: string, role: string, patientId?: string): Promise<void> {
+  static async createSessionToken(userId: string, email: string, role: string, patientId?: string): Promise<{ token: string, maxAge: number }> {
     const payload: UserSessionPayload = {
       userId,
       email,
@@ -45,8 +45,13 @@ export class AuthService {
       patientId,
       exp: Date.now() + (config.session.maxAge * 1000)
     };
-    
     const token = await signSession(JSON.stringify(payload));
+    return { token, maxAge: config.session.maxAge };
+  }
+
+  static async setSession(userId: string, email: string, role: string, patientId?: string): Promise<void> {
+    const { token, maxAge } = await this.createSessionToken(userId, email, role, patientId);
+    
     const cookieStore = await cookies();
     
     cookieStore.set({
@@ -56,7 +61,7 @@ export class AuthService {
       path: "/",
       secure: config.isProduction,
       sameSite: "lax", // Lax for OAuth callback compatibility
-      maxAge: config.session.maxAge,
+      maxAge: maxAge,
     });
   }
 
@@ -92,7 +97,7 @@ export class AuthService {
       });
     }
 
-    await this.setSession(user.id, user.email, user.role, user.patient_id);
-    return user;
+    const { token, maxAge } = await this.createSessionToken(user.id, user.email, user.role, user.patient_id);
+    return { user, token, maxAge };
   }
 }

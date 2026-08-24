@@ -178,6 +178,59 @@ export class GmailService {
     }
   }
 
+  // ── Send Admin Password Reset Email ─────────
+  static async sendAdminPasswordReset(adminEmail: string, resetUrl: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+          <h2>Password Reset Request</h2>
+          <p>We received a request to reset the password for your admin account at <strong>${config.business.clinicName}</strong>.</p>
+          <p>If you made this request, please click the button below to securely reset your password. This link will expire in 15 minutes.</p>
+          <div style="margin: 30px 0;">
+            <a href="${resetUrl}" style="background-color: #0f766e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Reset Password</a>
+          </div>
+          <p style="font-size: 14px; color: #666;">If you did not request this, please ignore this email. Your password will remain unchanged.</p>
+        </div>
+      `;
+
+      const subject = `Admin Password Reset — ${config.business.clinicName}`;
+
+      const rawEmail = this.buildMimeMessage({
+        to: adminEmail,
+        subject,
+        htmlBody,
+      });
+
+      const accessToken = await this.getAccessToken();
+      if (!accessToken) {
+        console.error('[GmailService] Cannot obtain access token for password reset');
+        return { success: false, error: 'No access token' };
+      }
+
+      const sendResponse = await fetch(
+        'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ raw: rawEmail }),
+        }
+      );
+
+      if (!sendResponse.ok) {
+        const errorText = await sendResponse.text();
+        console.error('[GmailService] Failed to send reset email via Gmail API:', errorText);
+        return { success: false, error: 'Gmail API failed' };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('[GmailService] Unexpected error sending reset email:', error);
+      return { success: false, error: 'Internal error' };
+    }
+  }
   // ───────────────────────────────────────────────
   //  Idempotency check
   // ───────────────────────────────────────────────
@@ -207,8 +260,8 @@ export class GmailService {
     to: string;
     subject: string;
     htmlBody: string;
-    pdfBytes: Uint8Array | null;
-    pdfFilename: string;
+    pdfBytes?: Uint8Array | null;
+    pdfFilename?: string;
   }): string {
     const boundary = `boundary_${crypto.randomUUID().replace(/-/g, '')}`;
 

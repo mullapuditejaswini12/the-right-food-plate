@@ -6,8 +6,8 @@ import { Measurement, LabReport, DietPlan, ConsultationNote } from "@/lib/db";
 import { requireAdmin } from "./auth";
 
 export async function fetchPatientData(id: string) {
+  await requireAdmin();
   try {
-    await requireAdmin();
     const patient = await PatientService.getPatientById(id);
     return patient;
   } catch {
@@ -16,8 +16,8 @@ export async function fetchPatientData(id: string) {
 }
 
 export async function fetchMeasurements(patientId: string) {
+  await requireAdmin();
   try {
-    await requireAdmin();
     const measurements = await PatientService.getMeasurements(patientId);
     return measurements;
   } catch (error) {

@@ -1,9 +1,32 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { loginAction } from "@/app/actions/auth";
+
+function ErrorHandler({ setError }: { setError: (msg: string) => void }) {
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const errorParam = searchParams.get("error");
+    if (errorParam) {
+      if (errorParam === "unauthorized_google_account") {
+        setError("This Google account is not authorized for administrator access.");
+      } else if (errorParam === "invalid_state") {
+        setError("Security validation failed. Please try again.");
+      } else {
+        setError("Google authentication failed. Please try again.");
+      }
+      
+      // Clean up the URL to prevent error from sticking around on refresh
+      window.history.replaceState({}, '', '/admin/login');
+    }
+  }, [searchParams, setError]);
+
+  return null;
+}
 
 export default function AdminLogin() {
   const [username, setUsername] = useState("");
@@ -42,6 +65,10 @@ export default function AdminLogin() {
           <p className="text-text-light text-sm mt-2">Practice Management System</p>
         </div>
 
+        <Suspense fallback={null}>
+          <ErrorHandler setError={setError} />
+        </Suspense>
+
         <form onSubmit={handleLogin}>
           <div className="mb-4">
             <label className="block text-sm font-medium text-dark mb-2 ml-1">Username</label>
@@ -69,6 +96,14 @@ export default function AdminLogin() {
                 {error}
               </motion.p>
             )}
+            <div className="mt-2 flex justify-end">
+              <Link 
+                href="/admin/forgot-password" 
+                className="text-sm text-text-light hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded px-1"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
           <button
             type="submit"
@@ -82,6 +117,22 @@ export default function AdminLogin() {
             )}
           </button>
         </form>
+
+        <div className="mt-8 flex items-center justify-center gap-4">
+          <div className="h-px bg-gray-200 flex-1"></div>
+          <span className="text-xs text-text-muted font-medium uppercase tracking-wider">OR</span>
+          <div className="h-px bg-gray-200 flex-1"></div>
+        </div>
+
+        <div className="mt-8">
+          <a
+            href="/api/admin/calendar/auth"
+            className="w-full bg-white border border-gray-200 text-dark py-4 rounded-2xl font-medium hover:bg-gray-50 transition-all flex items-center justify-center gap-3 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none shadow-sm"
+          >
+            <i className="bi bi-google text-blue-600 text-lg"></i>
+            Sign in with Google
+          </a>
+        </div>
       </motion.div>
     </div>
   );

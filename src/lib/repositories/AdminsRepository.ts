@@ -95,4 +95,20 @@ export class AdminsRepository implements IAdminsRepository {
 
     return data ? (data as Admin) : null;
   }
+
+  async findByResetToken(hash: string): Promise<Admin | null> {
+    const { data, error } = await supabase
+      .from('admins')
+      .select('*')
+      .eq('reset_token_hash', hash)
+      .is('deleted_at', null)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error fetching admin by reset token:', error);
+      throw new Error('Failed to fetch admin by reset token');
+    }
+
+    return data ? (data as Admin) : null;
+  }
 }
