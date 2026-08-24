@@ -6,11 +6,11 @@ function validateEnvironment() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) missing.push('NEXT_PUBLIC_SUPABASE_ANON_KEY');
   if (!process.env.SESSION_SECRET) missing.push('SESSION_SECRET');
   
-  // Group B - Feature-Specific (Razorpay)
-  // Only validate if Razorpay is actively being configured
-  if (process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET) {
-    if (!process.env.RAZORPAY_KEY_ID) missing.push('RAZORPAY_KEY_ID');
-    if (!process.env.RAZORPAY_KEY_SECRET) missing.push('RAZORPAY_KEY_SECRET');
+  // Group B - Feature-Specific (Cashfree)
+  // Only validate if Cashfree is actively being configured
+  if (process.env.CASHFREE_APP_ID || process.env.CASHFREE_SECRET_KEY) {
+    if (!process.env.CASHFREE_APP_ID) missing.push('CASHFREE_APP_ID');
+    if (!process.env.CASHFREE_SECRET_KEY) missing.push('CASHFREE_SECRET_KEY');
   }
 
   if (missing.length > 0 && process.env.NODE_ENV !== 'test') {
@@ -66,7 +66,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https:;"
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' https://sdk.cashfree.com https://sandbox.cashfree.com https://api.cashfree.com;"
           }
         ]
       }

@@ -29,10 +29,10 @@ export const config = {
     resendApiKey: process.env.RESEND_API_KEY || '',
     whatsappApiKey: process.env.WHATSAPP_API_KEY || '',
   },
-  
   payments: {
-    razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
-    razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
+    cashfreeAppId: process.env.CASHFREE_APP_ID || '',
+    cashfreeSecretKey: process.env.CASHFREE_SECRET_KEY || '',
+    cashfreeEnvironment: process.env.CASHFREE_ENVIRONMENT || 'sandbox',
   },
 
   // Centralized Business Configuration

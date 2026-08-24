@@ -4,28 +4,22 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBooking } from "./BookingContext";
-import { createPaymentIntent, verifyRazorpayCheckoutAction } from "@/app/actions/booking";
+import { load } from '@cashfreepayments/cashfree-js';
+import { createPaymentIntent, verifyCashfreePaymentAction } from "@/app/actions/booking";
 import { useRouter } from "next/navigation";
-import Script from "next/script";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
 
 export default function Step8Payment() {
-  const { 
-    selectedDate, 
-    patientData, 
-    setCurrentStep, 
-    confirmedAppointment, 
-    setConfirmedAppointment, 
-    resetBooking, 
-    setIsOpen, 
+  const {
+    selectedDate,
+    patientData,
+    setCurrentStep,
+    confirmedAppointment,
+    setConfirmedAppointment,
+    resetBooking,
+    setIsOpen,
     selectedPackage
   } = useBooking();
-  
+
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,61 +29,62 @@ export default function Step8Payment() {
       setError("No pending appointment found. Please go back and try again.");
       return;
     }
-    
+
     setIsSubmitting(true);
     setError(null);
-    
-    // Step 1: Create Real Payment Intent
-    const intentRes = await createPaymentIntent(confirmedAppointment.id);
-    if (!intentRes.success) {
-       setError(intentRes.error || "Failed to create payment intent.");
-       setIsSubmitting(false);
-       return;
-    }
 
-    // Step 2: Initialize Razorpay Checkout
-    const options = {
-      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, // Safe public key
-      amount: intentRes.amount, 
-      currency: intentRes.currency,
-      name: "The Right Food Plate",
-      description: "Consultation Payment",
-      order_id: intentRes.orderId,
-      prefill: {
-        name: patientData?.fullName,
-        email: patientData?.email,
-        contact: patientData?.phone,
-      },
-      handler: async function (response: any) {
-        // Step 3: Server-Side Signature Verification
-        const verifyRes = await verifyRazorpayCheckoutAction(
-          response.razorpay_payment_id,
-          response.razorpay_order_id,
-          response.razorpay_signature
-        );
-        
-        setIsSubmitting(false);
-        if (verifyRes.success) {
-          const token = (confirmedAppointment as any).reservationToken;
-          setConfirmedAppointment({ ...confirmedAppointment, status: 'Booked', paymentStatus: 'Paid' });
-          router.push(`/patient-intake?token=${token}&apptId=${confirmedAppointment.id}`);
-        } else {
-          setError(verifyRes.error || "Payment verification failed.");
-        }
-      },
-      theme: {
-        color: "#4ade80",
+    try {
+      // Step 1: Create Real Payment Intent
+      const intentRes = await createPaymentIntent(confirmedAppointment.id);
+      if (!intentRes.success) {
+         setError(intentRes.error || "Failed to create payment intent.");
+         setIsSubmitting(false);
+         return;
       }
-    };
 
-    const rzp1 = new window.Razorpay(options);
-    
-    rzp1.on('payment.failed', function (response: any) {
-       setIsSubmitting(false);
-       setError(`Payment Failed: ${response.error.description}`);
-    });
+      // Step 2: Initialize Cashfree SDK
+      const cashfree = await load({
+        mode: "sandbox" // Ensure this matches CASHFREE_ENVIRONMENT in a real app, hardcoded here for sandbox migration as requested
+      });
 
-    rzp1.open();
+      // Step 3: Open Cashfree Checkout Modal
+      const checkoutOptions = {
+        paymentSessionId: intentRes.paymentSessionId as string,
+        redirectTarget: '_modal'
+      };
+
+      cashfree.checkout(checkoutOptions).then(async (result: any) => {
+        if (result.error) {
+          setIsSubmitting(false);
+          setError(`Payment incomplete: ${result.error.message || 'User closed the popup'}`);
+          return;
+        }
+
+        if (result.redirect) {
+          // If redirected, the backend webhook or return URL will handle fulfillment.
+          setIsSubmitting(false);
+          return;
+        }
+
+        if (result.paymentDetails) {
+          // Step 4: Server-Side Verification
+          const verifyRes = await verifyCashfreePaymentAction(intentRes.orderId as string);
+
+          setIsSubmitting(false);
+          if (verifyRes.success) {
+            const token = (confirmedAppointment as any).reservationToken;
+            setConfirmedAppointment({ ...confirmedAppointment, status: 'Booked', paymentStatus: 'Paid' });
+            router.push(`/patient-intake?token=${token}&apptId=${confirmedAppointment.id}`);
+          } else {
+            setError(verifyRes.error || "Payment verification failed.");
+          }
+        }
+      });
+    } catch (e: any) {
+      console.error(e);
+      setError("An unexpected error occurred during checkout.");
+      setIsSubmitting(false);
+    }
   };
 
   const formattedDate = selectedDate?.toLocaleDateString('en-US', {
@@ -121,7 +116,7 @@ export default function Step8Payment() {
             transition={{ duration: 1 }}
           />
         </div>
-        
+
         <h3 className="text-3xl font-bold text-dark font-[var(--font-heading)] mb-2">Booking Confirmed!</h3>
         <p className="text-text-light mb-8 max-w-sm">
           Payment successful. Your consultation with Dt. Tejaswini has been securely booked.
@@ -173,7 +168,7 @@ export default function Step8Payment() {
   }
 
   // OVERFLOW UI
-  // We no longer have the Overflow view here, 
+  // We no longer have the Overflow view here,
   // because that logic is now handled in Step4Confirmation.
 
   // Payment UI
@@ -184,7 +179,6 @@ export default function Step8Payment() {
       exit={{ opacity: 0, x: -20 }}
       className="flex flex-col h-full"
     >
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       <div className="text-center mb-8">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600 mb-4 shadow-sm border border-green-200">
           <i className="bi bi-shield-lock text-2xl"></i>
@@ -195,7 +189,7 @@ export default function Step8Payment() {
 
       <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
         <div className="max-w-md mx-auto pb-6">
-          
+
           <AnimatePresence>
             {error && (
               <motion.div
@@ -229,7 +223,7 @@ export default function Step8Payment() {
             <div className="p-6">
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800 mb-6 flex items-start gap-3">
                 <i className="bi bi-info-circle-fill text-blue-500 mt-0.5"></i>
-                <p>Clicking the button below will open the secure Razorpay checkout.</p>
+                <p>Clicking the button below will open the secure Cashfree checkout.</p>
               </div>
 
               <div className="space-y-4 text-sm">

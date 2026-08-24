@@ -7,14 +7,15 @@ import { PatientService } from './PatientService';
 import { AppointmentsRepository } from '../repositories/AppointmentsRepository';
 import { generateSlotsForDate, timeToMins, minsToTime, SchedulingContext } from '../scheduling';
 import { SettingsService } from './SettingsService';
+import { supabase } from '../supabase/client';
 
 export class BookingService {
-  
+
   static async buildSchedulingContext(): Promise<SchedulingContext> {
     const settings = await SettingsService.getSettings();
     const overrides = await DatabaseService.scheduleOverrides.listAll();
     const appointments = await DatabaseService.appointments.listAll();
-    
+
     return {
       settings,
       overrides,
@@ -33,7 +34,7 @@ export class BookingService {
     apptDate.setHours(0, 0, 0, 0);
     return apptDate <= today;
   }
-  
+
   static async getAppointment(id: string): Promise<Appointment | undefined> {
     await this.autoCleanupLocks();
     const appt = await DatabaseService.appointments.findById(id);
@@ -57,11 +58,11 @@ export class BookingService {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static async getAppointmentsWithPatients(): Promise<any[]> {
     const appointments = await DatabaseService.appointments.listAll();
-    
+
     // Resolve patients from Supabase (fully migrated) instead of db.json
     const allPatients = await PatientService.getAllPatients();
     const patientMap = new Map(allPatients.map(p => [p.id, p]));
-    
+
     return appointments.map(app => {
       const p = patientMap.get(app.patientId);
       return { ...app, patient: p };
@@ -69,10 +70,10 @@ export class BookingService {
   }
 
   static async initiateBookingLock(
-    dateStr: string, 
-    startTime: string, 
-    endTime: string, 
-    patientData: Omit<Patient, 'id' | 'createdAt'>, 
+    dateStr: string,
+    startTime: string,
+    endTime: string,
+    patientData: Omit<Patient, 'id' | 'createdAt'>,
     packageId?: string,
     forceNewPatient?: boolean,
     forceExistingPatientId?: string,
@@ -80,35 +81,35 @@ export class BookingService {
   ) {
     await this.autoCleanupLocks();
     const context = await this.buildSchedulingContext();
-    
+
     // Concurrency / Overflow Engine
     const slots = generateSlotsForDate(dateStr, context);
     const targetBlock = slots.find(s => s.startTime === startTime && s.endTime === endTime);
-    
+
     if (!targetBlock) throw new Error("Invalid time slot selected.");
-    
+
     if (targetBlock.status === 'FULL' || targetBlock.status === 'UNAVAILABLE') {
       const nextAvailable = slots.find(s => s.status === 'AVAILABLE' && s.startTime > startTime);
-      return { 
-        success: false, 
+      return {
+        success: false,
         overflow: true,
         suggestion: nextAvailable ? `${nextAvailable.startTime} - ${nextAvailable.endTime}` : null,
-        error: "This slot has reached maximum capacity." 
+        error: "This slot has reached maximum capacity."
       };
     }
 
     const duration = context.settings.consultationDuration;
     const blockStartMins = timeToMins(startTime);
     const capacity = Math.floor(60 / duration);
-    
+
     const existingAppointments = context.appointments.filter(a => a.date === dateStr && a.status !== 'Cancelled' && a.status !== 'Expired');
-    
+
     let assignedStartMins = -1;
     for (let i = 0; i < capacity; i++) {
       const checkMins = blockStartMins + (i * duration);
       const checkStartStr = minsToTime(checkMins);
       const isTaken = existingAppointments.some(a => a.startTime === checkStartStr);
-      
+
       if (!isTaken) {
         assignedStartMins = checkMins;
         break;
@@ -138,7 +139,7 @@ export class BookingService {
     const { AuthService } = await import('@/lib/services/AuthService');
     const { UsersRepository } = await import('@/lib/repositories/UsersRepository');
     const session = await AuthService.getSession();
-    
+
     if (session && session.userId && !session.patientId) {
       // The user is authenticated but not yet linked to this clinical patient. Link them now.
       const usersRepo = new UsersRepository();
@@ -151,7 +152,7 @@ export class BookingService {
     let trustedPackageName: string | undefined = undefined;
     let trustedPackagePrice: number | undefined = undefined;
     let trustedConsultationType: string | undefined = undefined;
-    
+
     if (packageId) {
       const { config } = await import('@/lib/config');
       const foundPackage = config.business.packages.find(p => p.id === packageId);
@@ -250,17 +251,17 @@ export class BookingService {
   static async deleteAppointment(id: string): Promise<boolean> {
     const apptToDelete = await DatabaseService.appointments.findById(id);
     if (!apptToDelete) return false;
-    
+
     await DatabaseService.appointments.delete(id);
-    
+
     if (apptToDelete.patientId) {
       await PatientService.addTimelineEvent(
-        apptToDelete.patientId, 
-        `Appointment ${id.substring(0,8)} was permanently deleted.`, 
+        apptToDelete.patientId,
+        `Appointment ${id.substring(0,8)} was permanently deleted.`,
         "System"
       );
     }
-    
+
     return true;
   }
 
@@ -298,7 +299,7 @@ export class BookingService {
     const context = await this.buildSchedulingContext();
     const slots = generateSlotsForDate(newDate, context);
     const targetBlock = slots.find(s => s.startTime === newBlockStartTime && s.endTime === newBlockEndTime);
-    
+
     if (!targetBlock || targetBlock.status === 'FULL' || targetBlock.status === 'UNAVAILABLE') {
       return { success: false, error: "Target slot is full or unavailable." };
     }
@@ -306,7 +307,7 @@ export class BookingService {
     const duration = context.settings.consultationDuration;
     const blockStartMins = timeToMins(newBlockStartTime);
     const capacity = Math.floor(60 / duration);
-    
+
     const existingAppointments = context.appointments.filter(
       a => a.date === newDate && a.status !== 'Cancelled' && a.id !== appointmentId
     );
@@ -316,7 +317,7 @@ export class BookingService {
       const checkMins = blockStartMins + (i * duration);
       const checkStartStr = minsToTime(checkMins);
       const isTaken = existingAppointments.some(a => a.startTime === checkStartStr);
-      
+
       if (!isTaken) {
         assignedStartMins = checkMins;
         break;
@@ -339,9 +340,9 @@ export class BookingService {
 
     if (appt.patientId) {
       await PatientService.addTimelineEvent(
-        appt.patientId, 
-        "Appointment Rescheduled", 
-        adminName, 
+        appt.patientId,
+        "Appointment Rescheduled",
+        adminName,
         appointmentId
       );
     }
@@ -349,18 +350,38 @@ export class BookingService {
     return { success: true };
   }
 
-  static async fulfillVerifiedPayment(appointmentId: string, paymentData: { razorpayPaymentId: string, razorpayOrderId: string, amount: number, currency: string }) {
+  static async fulfillVerifiedPayment(appointmentId: string, paymentData: { gatewayTransactionId: string, gatewayOrderId: string, amount: number, currency: string }) {
     const appt = await DatabaseService.appointments.findById(appointmentId);
     if (!appt) return { success: false, error: "Appointment not found." };
-    
-    // Idempotency Check
+
+    // Quick in-memory check (optimization)
     if (appt.paymentStatus === 'Paid') {
       return { success: true, message: "Payment already fulfilled" };
     }
 
-    const transactionId = paymentData.razorpayPaymentId;
+    const transactionId = paymentData.gatewayTransactionId;
     const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
+    // ATOMIC CLAIM
+    const { data: claimData, error: claimError } = await supabase
+      .from('appointments')
+      .update({
+        payment_status: 'Paid',
+        status: 'Booked',
+        transaction_id: transactionId,
+        booking_reference: paymentData.gatewayOrderId,
+        receipt_number: receiptNumber
+      })
+      .eq('id', appointmentId)
+      .neq('payment_status', 'Paid')
+      .select();
+
+    if (claimError || !claimData || claimData.length === 0) {
+      // If 0 rows returned, another concurrent process already claimed this payment
+      return { success: true, message: "Payment already fulfilled by concurrent process" };
+    }
+
+    // Now it is safe to execute side effects
     let invoice = await DatabaseService.invoices.findByAppointment(appointmentId);
     if (!invoice) {
       invoice = await DatabaseService.invoices.create({
@@ -380,12 +401,8 @@ export class BookingService {
       await DatabaseService.invoices.update(invoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
     }
 
-    await DatabaseService.appointments.update(appointmentId, { 
-      paymentStatus: 'Paid',
-      status: 'Booked',
-      transactionId, // Using transactionId for Razorpay Payment ID
-      bookingReference: paymentData.razorpayOrderId, // Using bookingReference for Razorpay Order ID
-      receiptNumber,
+    // Update the invoice number now that we have it
+    await DatabaseService.appointments.update(appointmentId, {
       invoiceNumber: invoice.id
     });
 
@@ -393,9 +410,9 @@ export class BookingService {
       id: transactionId,
       appointment_id: appt.id,
       patient_id: appt.patientId,
-      gateway: 'razorpay',
+      gateway: 'cashfree',
       gateway_transaction_id: transactionId,
-      gateway_order_id: paymentData.razorpayOrderId,
+      gateway_order_id: paymentData.gatewayOrderId,
       currency: paymentData.currency,
       amount: paymentData.amount,
       payment_status: 'Paid',
@@ -407,7 +424,7 @@ export class BookingService {
 
     await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
     await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
-    
+
     const { AuditService } = await import('./AuditService');
     await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
 
@@ -447,11 +464,11 @@ export class BookingService {
     if (!appointment) return false;
 
     await DatabaseService.appointments.updatePaymentStatus(id, paymentStatus);
-    
+
     if (appointment.patientId) {
       await PatientService.addTimelineEvent(
-        appointment.patientId, 
-        `Payment status for ${appointment.packageName || 'Package'} marked as ${paymentStatus}`, 
+        appointment.patientId,
+        `Payment status for ${appointment.packageName || 'Package'} marked as ${paymentStatus}`,
         "System / Admin"
       );
     }
@@ -476,12 +493,12 @@ export class BookingService {
       invoiceNumber: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
     };
-    
+
     await DatabaseService.appointments.create(newAppointment as any);
 
     await PatientService.addTimelineEvent(
-      patientId, 
-      `Manual payment of ₹${packagePrice} recorded for ${packageName}`, 
+      patientId,
+      `Manual payment of ₹${packagePrice} recorded for ${packageName}`,
       "System / Admin"
     );
 
@@ -496,16 +513,16 @@ export class BookingService {
     let patients = await PatientService.getAllPatients();
     const settings = await SettingsService.getSettings();
     const overrides = await DatabaseService.scheduleOverrides.listAll();
-    
+
     let invoices = await DatabaseService.invoices.findAll();
     let recommendations = await DatabaseService.recommendations.findAll();
 
     if (!config.app.demoMode) {
       appointments = appointments.filter(a => !a.isDemo);
       patients = patients.filter(p => !p.isDemo);
-      
+
       const demoPatientIds = new Set(patients.filter(p => p.isDemo).map(p => p.id));
-      
+
       invoices = invoices.filter(i => !demoPatientIds.has(i.patientId));
       recommendations = recommendations.filter(r => !demoPatientIds.has(r.patientId));
     }

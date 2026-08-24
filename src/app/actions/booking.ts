@@ -134,7 +134,7 @@ export async function createPaymentIntent(appointmentId: string) {
   try {
     const { DatabaseService } = await import("@/lib/services/DatabaseService");
     const appointment = await DatabaseService.appointments.findById(appointmentId);
-    
+
     if (!appointment || !appointment.packagePrice) {
       throw new Error("Invalid appointment or missing package price.");
     }
@@ -143,18 +143,72 @@ export async function createPaymentIntent(appointmentId: string) {
       throw new Error("Appointment is already paid.");
     }
 
-    const order = await PaymentAdapter.createOrder(appointment.packagePrice, 'INR', appointment.id);
-    
-    // Save Razorpay order ID to bookingReference (as per instructions)
-    await DatabaseService.appointments.update(appointment.id, {
-      bookingReference: order.id
-    });
+    const { PaymentAdapter } = await import("@/lib/services/PaymentAdapter");
 
-    return { 
-      success: true, 
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency
+    // Fetch patient info for customer details
+    const patient = appointment.patientId
+      ? await DatabaseService.patients.findById(appointment.patientId)
+      : null;
+
+    const customerDetails = {
+      id: appointment.patientId || 'guest',
+      name: patient?.fullName || 'Guest User',
+      email: patient?.email || 'guest@example.com',
+      phone: patient?.phone || '9999999999'
+    };
+
+    let finalOrderId = appointment.bookingReference;
+    let finalSessionId = '';
+    let finalAmount = appointment.packagePrice;
+    let finalCurrency = 'INR';
+    let needsNewOrder = true;
+
+    // Check existing order
+    if (finalOrderId) {
+      try {
+        const existingOrder = await PaymentAdapter.getOrder(finalOrderId);
+        if (existingOrder) {
+          if (existingOrder.order_status === 'PAID') {
+             return { success: false, error: "Payment is already completed." };
+          }
+          if (existingOrder.order_status === 'ACTIVE') {
+             needsNewOrder = false;
+             finalSessionId = existingOrder.payment_session_id;
+             finalAmount = existingOrder.order_amount;
+             finalCurrency = existingOrder.order_currency;
+          }
+        }
+      } catch (err) {
+        // Ignored, we'll just create a new one
+      }
+    }
+
+    if (needsNewOrder) {
+      finalOrderId = `cf_${appointment.id.substring(0,8)}_${Date.now()}`;
+      const order = await PaymentAdapter.createOrder(
+        appointment.packagePrice,
+        'INR',
+        finalOrderId,
+        customerDetails,
+        appointment.id
+      );
+      finalOrderId = order.order_id;
+      finalSessionId = order.payment_session_id;
+      finalAmount = order.order_amount;
+      finalCurrency = order.order_currency;
+
+      // Save Cashfree order ID to bookingReference
+      await DatabaseService.appointments.update(appointment.id, {
+        bookingReference: finalOrderId
+      });
+    }
+
+    return {
+      success: true,
+      orderId: finalOrderId,
+      paymentSessionId: finalSessionId,
+      amount: finalAmount,
+      currency: finalCurrency
     };
   } catch (e: unknown) {
     console.error("[createPaymentIntent] Error:", e);
@@ -162,48 +216,54 @@ export async function createPaymentIntent(appointmentId: string) {
   }
 }
 
-export async function verifyRazorpayCheckoutAction(razorpayPaymentId: string, razorpayOrderId: string, razorpaySignature: string) {
+export async function verifyCashfreePaymentAction(orderId: string) {
   try {
-    const { config } = await import('@/lib/config');
-    const crypto = await import('crypto');
-    
-    // 1. Verify Signature
-    const secret = config.payments.razorpayKeySecret;
-    if (!secret) throw new Error("Server not configured for Razorpay");
-    
-    const hmac = crypto.createHmac('sha256', secret);
-    hmac.update(razorpayOrderId + "|" + razorpayPaymentId);
-    const expectedSignature = hmac.digest('hex');
-    
-    if (expectedSignature !== razorpaySignature) {
-      console.error("Signature mismatch");
-      return { success: false, error: "Invalid payment signature." };
-    }
-    
-    // 2. Load appointment using the trusted server-side order ID (bookingReference)
     const { DatabaseService } = await import('@/lib/services/DatabaseService');
+    const { PaymentAdapter } = await import('@/lib/services/PaymentAdapter');
+    const { BookingService } = await import('@/lib/services/BookingService');
+
+    // 1. Fetch the exact order from Cashfree using secret API
+    const cfOrder = await PaymentAdapter.getOrder(orderId);
+    if (!cfOrder || cfOrder.order_status !== 'PAID') {
+      return { success: false, error: "Payment is not verified as PAID." };
+    }
+
+    // 2. Fetch the payments for this order to find the successful transaction ID
+    const payments = await PaymentAdapter.getOrderPayments(orderId);
+    const successfulPayment = payments.find((p: { payment_status: string, cf_payment_id: string }) => p.payment_status === 'SUCCESS');
+    const cfPaymentId = successfulPayment ? successfulPayment.cf_payment_id : 'unknown';
+
+    // 3. Load appointment using the trusted server-side order ID (bookingReference)
     const appointments = await DatabaseService.appointments.listAll();
-    const appointment = appointments.find((a: any) => a.bookingReference === razorpayOrderId);
-    
+    const appointment = appointments.find(a => a.bookingReference === orderId);
+
     if (!appointment) {
       return { success: false, error: "Appointment not found for this order." };
     }
-    
-    // 3. Fulfill Payment
+
+    // 4. Validate Amount and Currency
+    if (cfOrder.order_amount !== appointment.packagePrice) {
+      return { success: false, error: "Amount mismatch detected." };
+    }
+    if (cfOrder.order_currency !== 'INR') {
+      return { success: false, error: "Currency mismatch detected." };
+    }
+
+    // 5. Fulfill Payment
     const paymentData = {
-      razorpayPaymentId,
-      razorpayOrderId,
+      gatewayTransactionId: cfPaymentId,
+      gatewayOrderId: orderId,
       amount: appointment.packagePrice || 0, // Using server-side authoritative price
       currency: 'INR'
     };
-    
+
     const result = await BookingService.fulfillVerifiedPayment(appointment.id, paymentData);
     if (!result.success) return result;
 
     revalidatePath("/admin");
     return { success: true };
   } catch (e: unknown) {
-    console.error("[verifyRazorpayCheckoutAction] Error:", e);
+    console.error("[verifyCashfreePaymentAction] Error:", e);
     return { success: false, error: "Checkout verification failed." };
   }
 }
@@ -524,8 +584,8 @@ export async function editAppointmentPatientAction(appointmentId: string, update
   const success = await PatientService.updatePatient(appointment.patientId, updatedPatientData);
   if (success) {
     // Add timeline event
-    // Note: To keep things clean, we can rely on PatientService update logic, 
-    // but BookingService handles appointment timelines. 
+    // Note: To keep things clean, we can rely on PatientService update logic,
+    // but BookingService handles appointment timelines.
     // For now we'll just revalidate.
     revalidatePath(`/admin/appointments/${appointmentId}`);
     return true;

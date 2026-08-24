@@ -22,12 +22,14 @@ export function validateEnvironment() {
   
   if (!process.env.SESSION_SECRET) missing.push('SESSION_SECRET');
   
-  // Group B - Feature-Specific (Razorpay)
-  // Only validate if Razorpay is actively being configured
-  if (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET) {
-    if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) missing.push('NEXT_PUBLIC_RAZORPAY_KEY_ID');
-    if (!process.env.RAZORPAY_KEY_SECRET) missing.push('RAZORPAY_KEY_SECRET');
+  // Group B - Feature-Specific (Cashfree)
+  // Only validate if Cashfree is actively being configured
+  if (process.env.CASHFREE_APP_ID || process.env.CASHFREE_SECRET_KEY) {
+    if (!process.env.CASHFREE_APP_ID) missing.push('CASHFREE_APP_ID');
+    if (!process.env.CASHFREE_SECRET_KEY) missing.push('CASHFREE_SECRET_KEY');
   }
+
+
 
   if (missing.length > 0) {
     throw new Error(`[SECURITY FATAL] Missing critical environment variables: ${missing.join(', ')}. The application will not start with insecure fallbacks.`);
