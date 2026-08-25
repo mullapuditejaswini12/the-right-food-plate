@@ -8,6 +8,7 @@ import { mapLeadSource } from "@/lib/leadSources";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { fetchDashboardData } from "@/app/actions/booking";
+import { config } from "@/lib/config";
 import { PatientProfileSkeleton } from "@/components/Admin/UI/Skeletons";
 import TabIntake from "@/components/Admin/PatientTabs/TabIntake";
 import TabMeasurements from "@/components/Admin/PatientTabs/TabMeasurements";
@@ -33,6 +34,10 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
   const [patient, setPatient] = useState<Patient | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [invoices, setInvoices] = useState<any[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [payments, setPayments] = useState<any[]>([]);
   const [latestMeasurement, setLatestMeasurement] = useState<Measurement | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
@@ -47,20 +52,26 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
       setAppointments(dashboardData.appointments.filter(a => a.patientId === resolvedParams.id));
     }
     if (dashboardData.recommendations) {
-      setRecommendations(dashboardData.recommendations.filter(r => r.patientId === resolvedParams.id));
+      setRecommendations(dashboardData.recommendations.filter(r => r.patientId === resolvedParams.id).sort((a, b) => new Date(b.recommendedAt || '').getTime() - new Date(a.recommendedAt || '').getTime()));
     }
-    
+    if (dashboardData.invoices) {
+      setInvoices(dashboardData.invoices.filter(i => i.patientId === resolvedParams.id));
+    }
+    if (dashboardData.payments) {
+      setPayments(dashboardData.payments.filter(p => p.patient_id === resolvedParams.id));
+    }
+
     // Check if db.measurements exists and grab latest
     const measurements = await fetchMeasurements(resolvedParams.id);
     if (measurements && measurements.length > 0) {
       setLatestMeasurement(measurements[0]);
     }
-    
+
     setIsLoading(false);
   }, [resolvedParams.id]);
 
   useEffect(() => {
-     
+
     load();
 
     const handleFocus = () => load();
@@ -102,7 +113,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="h-full flex flex-col gap-6">
-      
+
       {/* Header Breadcrumbs & Quick Actions */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-3xl border border-gray-100 shadow-sm">
         <div className="flex items-center gap-3">
@@ -114,9 +125,9 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
             <h1 className="text-xl font-bold text-dark font-[var(--font-heading)] leading-none">{patient.fullName}</h1>
           </div>
         </div>
-        
+
         <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 custom-scrollbar">
-          <button 
+          <button
             onClick={() => setActiveTab("Recommendations")}
             className="px-4 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-amber-300"
           >
@@ -135,21 +146,77 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 flex-1">
-        
+
         {/* LEFT SUMMARY PANEL */}
         <div className="w-full lg:w-80 shrink-0 flex flex-col gap-6">
           <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm p-6 overflow-hidden relative hover:-translate-y-1 hover:shadow-lg transition-all duration-200">
             <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-br from-primary/20 to-primary/5"></div>
-            
+
             <div className="relative flex flex-col items-center mt-6 text-center">
               <div className="w-24 h-24 rounded-full bg-white border-4 border-white shadow-md flex items-center justify-center text-primary text-3xl font-bold relative z-10">
                 {patient.fullName.charAt(0)}
                 <div className={`absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-white ${patient.status === 'Lead' ? 'bg-amber-400' : 'bg-emerald-400'}`}></div>
               </div>
-              
+
               <h2 className="text-xl font-bold text-dark font-[var(--font-heading)] mt-4">{patient.fullName}</h2>
               <div className="text-sm font-mono text-text-muted mt-1">{patient.id}</div>
-              
+
+              {(() => {
+                // Determine the active plan
+                // Prefer 'Accepted' status over 'Pending'
+                const acceptedRec = recommendations.find(r => r.status === 'Accepted');
+                const pendingRec = recommendations.find(r => r.status === 'Pending');
+                const activeRec = acceptedRec || pendingRec;
+
+                if (activeRec) {
+                  const isAccepted = activeRec.status === 'Accepted';
+                  // Find related invoice and payment
+                  const relatedInvoice = invoices.find(i => i.recommendation_id === activeRec.id);
+                  const relatedPayment = relatedInvoice ? payments.find(p => p.gateway_order_id && p.gateway_order_id.startsWith(relatedInvoice.id)) : null;
+                  let packageName = activeRec.packageId;
+                  const masterPkg = config.business.packages.find(p => p.id === activeRec.packageId);
+                  if (masterPkg) {
+                    packageName = masterPkg.name;
+                  } else {
+                    console.warn(`[PatientOverview] Missing package for ID: ${activeRec.packageId}`);
+                    packageName = 'Plan unavailable';
+                  }
+
+                  return (
+                    <div className={`mt-4 p-4 ${isAccepted ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} border rounded-xl w-full text-left shadow-sm`}>
+                      <div className={`text-[10px] uppercase font-bold ${isAccepted ? 'text-emerald-800' : 'text-amber-800'} tracking-wider mb-2`}>
+                        {isAccepted ? 'Current Plan' : 'Recommended Plan'}
+                      </div>
+                      <div className={`text-sm font-bold ${isAccepted ? 'text-emerald-900' : 'text-amber-900'} mb-3`}>
+                        {packageName}
+                      </div>
+
+                      <div className="space-y-1.5 text-xs">
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-500 font-medium">Payment Status</span>
+                          <span className={`font-semibold px-2 py-0.5 rounded ${isAccepted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {relatedPayment?.payment_status || (isAccepted ? 'Paid' : 'Pending')}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-500 font-medium">Invoice Status</span>
+                          <span className={`font-semibold px-2 py-0.5 rounded ${isAccepted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {relatedInvoice?.status || (isAccepted ? 'Paid' : 'Pending')}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-500 font-medium">Recommendation</span>
+                          <span className={`font-semibold px-2 py-0.5 rounded ${isAccepted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {activeRec.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
               <div className="flex flex-wrap justify-center gap-1.5 mt-4">
                 <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${patient.status === 'Lead' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
                   {patient.status || 'Lead'}
@@ -160,15 +227,6 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
                   </span>
                 ))}
               </div>
-
-              {/* Dynamic Status Display */}
-              {recommendations.find(r => r.status === 'Pending') && (
-                <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl w-full text-left">
-                  <div className="text-[10px] uppercase font-bold text-amber-800 tracking-wider mb-1">Recommended Plan</div>
-                  <div className="text-sm font-bold text-amber-900">{recommendations.find(r => r.status === 'Pending')?.packageId}</div>
-                  <div className="text-xs text-amber-700 mt-1 flex items-center gap-1"><i className="bi bi-clock-history"></i> Pending Payment</div>
-                </div>
-              )}
             </div>
 
             <div className="border-t border-gray-100 mt-6 pt-6 space-y-4">
@@ -218,7 +276,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
                 <div className="text-[10px] uppercase font-bold text-text-muted tracking-wider mb-1">Primary Concern</div>
                 <div className="text-sm font-medium text-dark bg-gray-50 p-3 rounded-xl border border-gray-100">{patient.concern || (patient.goals?.length ? patient.goals.join(', ') : null) || patient.medicalCondition || 'Not specified'}</div>
               </div>
-              
+
               <div>
                 <div className="text-[10px] uppercase font-bold text-text-muted tracking-wider mb-1">Registration Source</div>
                 <div className="text-sm font-medium text-dark flex items-center gap-2 mt-1">
@@ -307,7 +365,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
                           )}
                         </div>
                       </div>
-                      
+
                       <div>
                         <h3 className="text-lg font-bold text-dark font-[var(--font-heading)] mb-4 flex items-center gap-2">
                           <i className="bi bi-clock-history text-primary"></i> Recent Appointments
@@ -347,7 +405,7 @@ export default function PatientProfilePage({ params }: { params: Promise<{ id: s
                 {activeTab === "Payments" && <TabPayments patient={patient} appointments={appointments} onUpdate={load} />}
                 {activeTab === "Recommendations" && <TabRecommendations patient={patient} appointments={appointments} />}
                 {activeTab === "Timeline" && <TabTimeline patient={patient} appointments={appointments} onUpdate={load} />}
-                
+
               </motion.div>
             </AnimatePresence>
           </div>

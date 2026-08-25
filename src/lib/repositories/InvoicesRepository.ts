@@ -100,8 +100,8 @@ export class InvoicesRepository implements IInvoicesRepository {
       .single();
 
     if (error) {
-      console.error('Error creating invoice:', error);
-      throw new Error('Failed to create invoice');
+      console.error('Error creating invoice:', error.code, error.message, error.details, error.hint);
+      throw new Error(`Failed to create invoice. Supabase error: ${error.code} | ${error.message} | ${error.details} | ${error.hint}`);
     }
 
     return this.mapToDomain(data);
@@ -138,7 +138,8 @@ export class InvoicesRepository implements IInvoicesRepository {
     }
   }
 
-  async findById(id: string): Promise<Invoice | null> {
+  async findById(id: string | undefined): Promise<Invoice | null> {
+    if (!id) return null;
     const { data, error } = await supabase
       .from('invoices')
       .select('*')

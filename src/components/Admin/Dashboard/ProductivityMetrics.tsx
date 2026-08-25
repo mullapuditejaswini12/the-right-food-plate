@@ -2,29 +2,36 @@
 "use client";
 
 import AnimatedNumber from "@/components/Admin/UI/AnimatedNumber";
-import { Appointment } from "@/lib/db";
+import { Appointment, Payment } from "@/lib/db";
 import { motion } from "framer-motion";
 import { fadeIn } from "@/components/Admin/UI/motion";
 
 interface ProductivityMetricsProps {
   todaysAppointments: Appointment[];
   allAppointments: Appointment[];
+  payments?: Payment[];
   onFilterClick: (filter: { date?: string, status?: string, payment?: string }) => void;
 }
 
-export default function ProductivityMetrics({ todaysAppointments, allAppointments, onFilterClick }: ProductivityMetricsProps) {
+export default function ProductivityMetrics({ todaysAppointments, allAppointments, payments = [], onFilterClick }: ProductivityMetricsProps) {
   const todaysCompleted = todaysAppointments.filter(a => a.status === 'Completed').length;
   const todaysRemaining = todaysAppointments.filter(a => !['Completed', 'Cancelled', 'No Show'].includes(a.status)).length;
-  const todaysRevenue = todaysAppointments
-    .filter(a => a.paymentStatus === 'Paid')
-    .reduce((sum, a) => sum + (a.packagePrice || 0), 0);
+  const getLocalDateStr = (date: Date) => {
+    const tzOffset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - tzOffset).toISOString().split('T')[0];
+  };
+  const todayStr = getLocalDateStr(new Date());
+
+  const todaysRevenue = payments
+    .filter(p => p.payment_status === 'Paid' && (p.created_at || p.paid_at || '').startsWith(todayStr))
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     
   const pendingPayments = allAppointments.filter(a => a.paymentStatus === 'Pending').length;
   const pendingFollowups = allAppointments.filter(a => a.status === 'Follow-up Scheduled').length;
   
-  const totalRevenue = allAppointments
-    .filter(a => a.paymentStatus === 'Paid')
-    .reduce((sum, a) => sum + (a.packagePrice || 0), 0);
+  const totalRevenue = payments
+    .filter(p => p.payment_status === 'Paid')
+    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
   return (
     <motion.div variants={fadeIn} initial="initial" animate="animate" className="grid grid-cols-2 gap-4">

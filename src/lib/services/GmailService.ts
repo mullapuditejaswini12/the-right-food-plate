@@ -1,7 +1,7 @@
 import { SettingsService } from './SettingsService';
 import { decryptData } from '../security';
 import { config } from '../config';
-import { Appointment, Patient, Invoice, Payment } from '../db';
+import { Appointment, Patient, Invoice, Payment, Package, EmailLog } from '../db';
 import { CalendarRepository } from '../repositories/CalendarRepository';
 import { TimelineRepository } from '../repositories/TimelineRepository';
 import { InvoicePdfService } from './InvoicePdfService';
@@ -228,6 +228,175 @@ export class GmailService {
       return { success: true };
     } catch (error) {
       console.error('[GmailService] Unexpected error sending reset email:', error);
+      return { success: false, error: 'Internal error' };
+    }
+  }
+
+  // ── Send Standalone Invoice Confirmation ──
+  static async sendStandaloneInvoiceConfirmation(
+    patient: Patient,
+    invoice: Invoice,
+    payment: Payment,
+    planName: string
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      if (!patient.email) {
+        console.error('[GmailService] No patient email — skipping standalone confirmation');
+        return { success: false, error: 'Missing patient email' };
+      }
+
+      // Generate PDF
+      let pdfBytes: Uint8Array | null = null;
+      try {
+        pdfBytes = await InvoicePdfService.generateInvoice(
+          invoice,
+          payment,
+          patient,
+          { id: invoice.planId || '', name: planName, price: invoice.basePrice, active: true } as unknown as Package
+        );
+      } catch (pdfErr) {
+        console.error('[GmailService] PDF generation failed for standalone invoice:', pdfErr);
+      }
+
+      const amount = `₹${invoice.finalTotal.toLocaleString('en-IN')}`;
+      const invoiceRef = invoice.invoiceNumber || invoice.id.substring(0, 8);
+
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+          <h2 style="color: #0f766e;">Payment Confirmation</h2>
+          <p>Dear <strong>${patient.fullName}</strong>,</p>
+          <p>We have successfully received your payment for the recommended service: <strong>${planName}</strong>.</p>
+
+          <table style="width:100%; border-collapse: collapse; margin: 20px 0;">
+            <tr>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;"><strong>Invoice Ref:</strong></td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;">${invoiceRef}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;"><strong>Amount Paid:</strong></td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee; color: #0f766e; font-weight: bold;">${amount}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;"><strong>Status:</strong></td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee; color: #16a34a; font-weight: bold;">Paid & Confirmed</td>
+            </tr>
+          </table>
+
+          <p>Please find your detailed invoice attached to this email.</p>
+          <p style="color: #666; font-size: 14px; margin-top: 30px;">Thank you for choosing ${config.business.clinicName}.</p>
+        </div>
+      `;
+
+      const subject = `Payment Confirmed — Invoice ${invoiceRef}`;
+
+      const rawEmail = this.buildMimeMessage({
+        to: patient.email,
+        subject,
+        htmlBody,
+        pdfBytes: pdfBytes || undefined,
+        pdfFilename: `Invoice_${invoiceRef}.pdf`,
+      });
+
+      const accessToken = await this.getAccessToken();
+      if (!accessToken) {
+        return { success: false, error: 'No access token' };
+      }
+
+      const sendResponse = await fetch(
+        'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ raw: rawEmail }),
+        }
+      );
+
+      if (!sendResponse.ok) {
+        const err = await sendResponse.text();
+        console.error('[GmailService] Failed to send standalone confirmation API:', err);
+        return { success: false, error: 'Gmail API failed' };
+      }
+
+      // Log email delivery
+      await DatabaseService.emailLogs.create({
+        id: crypto.randomUUID(),
+        patient_id: patient.id,
+        email: patient.email,
+        subject: subject,
+        message_type: 'Standalone Invoice Confirmation',
+        provider: 'Gmail API',
+        status: 'Delivered',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      } as unknown as EmailLog);
+
+      console.log('[GmailService] Standalone confirmation email sent for invoice', invoice.id);
+      return { success: true };
+    } catch (err) {
+      console.error('[GmailService] Unexpected error standalone confirmation:', err);
+      return { success: false, error: 'Internal error' };
+    }
+  }
+
+  // ── Send Invoice Payment Link Email ─────────
+  static async sendInvoicePaymentLink(patient: Patient, invoice: Invoice, planName: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      if (!patient.email) {
+        return { success: false, error: 'Missing patient email' };
+      }
+
+      const paymentUrl = `${config.app.url}/pay/${invoice.id}`;
+      const amount = `₹${invoice.finalTotal.toLocaleString('en-IN')}`;
+
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+          <h2>Complete Your Payment</h2>
+          <p>Dear <strong>${patient.fullName}</strong>,</p>
+          <p>An invoice has been generated for your recommended plan: <strong>${planName}</strong>.</p>
+          <p>Amount Due: <strong>${amount}</strong></p>
+          <p>Please click the button below to securely complete your payment:</p>
+          <div style="margin: 30px 0;">
+            <a href="${paymentUrl}" style="background-color: #0f766e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Pay Now</a>
+          </div>
+          <p style="font-size: 14px; color: #666;">If you have any questions, please contact the clinic.</p>
+        </div>
+      `;
+
+      const subject = `Payment Link — ${planName} — ${config.business.clinicName}`;
+
+      const rawEmail = this.buildMimeMessage({
+        to: patient.email,
+        subject,
+        htmlBody,
+      });
+
+      const accessToken = await this.getAccessToken();
+      if (!accessToken) {
+        return { success: false, error: 'No access token' };
+      }
+
+      const sendResponse = await fetch(
+        'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ raw: rawEmail }),
+        }
+      );
+
+      if (!sendResponse.ok) {
+        return { success: false, error: 'Gmail API failed' };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('[GmailService] Unexpected error sending payment link:', error);
       return { success: false, error: 'Internal error' };
     }
   }

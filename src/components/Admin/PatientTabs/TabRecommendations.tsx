@@ -7,6 +7,7 @@ import { fetchDashboardData } from "@/app/actions/booking";
 import { generateInvoiceAction, withdrawRecommendationAction } from "@/app/actions/patients";
 import { useAdminUI } from "@/components/Admin/UI/AdminUIContext";
 import EmptyState from "@/components/Admin/UI/EmptyState";
+import { config } from "@/lib/config";
 
 export default function TabRecommendations({ patient, appointments }: { patient: Patient, appointments: Appointment[] }) {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -18,10 +19,10 @@ export default function TabRecommendations({ patient, appointments }: { patient:
   const { confirmDialog, showToast } = useAdminUI();
 
   // Form state
-  const [selectedPackage, setSelectedPackage] = useState("plan-personalized-diet");
-  const [basePrice, setBasePrice] = useState(0);
-  const [complexityCharge, setComplexityCharge] = useState(0);
-  const [additionalServices, setAdditionalServices] = useState(0);
+  const [selectedPackage, setSelectedPackage] = useState("recommended-plan");
+  const [basePriceInput, setBasePriceInput] = useState<string>("799");
+  const [complexityChargeInput, setComplexityChargeInput] = useState<string>("");
+  const [additionalServices, setAdditionalServices] = useState<string>("");
   
   // Calculate paid consultations
   const paidConsultations = appointments.filter(a => a.paymentStatus === 'Paid' || a.status === 'Consultation Completed' || a.status === 'Completed');
@@ -34,8 +35,8 @@ export default function TabRecommendations({ patient, appointments }: { patient:
     setInvoices((dash.invoices || []).filter(i => i.patientId === patient.id));
     setRecommendations((dash.recommendations || []).filter(r => r.patientId === patient.id));
     
-    setBasePrice(dash.settings?.personalizedPlanBasePrice || 799);
-    setComplexityCharge(0); // Default to 0, admin can adjust
+    setBasePriceInput((dash.settings?.personalizedPlanBasePrice || 799).toString());
+    setComplexityChargeInput(""); // Default to empty, admin can adjust
     setIsLoading(false);
   };
 
@@ -45,7 +46,19 @@ export default function TabRecommendations({ patient, appointments }: { patient:
      
   }, [patient.id]);
 
-  const finalTotal = Math.max(0, basePrice + complexityCharge + additionalServices - (settings?.consultationCreditEnabled ? consultationCredit : 0));
+  const basePrice = Number(basePriceInput) || 0;
+  const complexityCharge = Number(complexityChargeInput) || 0;
+
+  const finalTotal = Math.max(0, basePrice + complexityCharge - (settings?.consultationCreditEnabled ? consultationCredit : 0));
+
+  const handlePackageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const pkg = e.target.value;
+    setSelectedPackage(pkg);
+    const masterPkg = config.business.packages.find(p => p.slug === pkg);
+    if (masterPkg) {
+      setBasePriceInput(masterPkg.price.toString());
+    }
+  };
 
   const handleGenerate = async () => {
     const confirmed = await confirmDialog({
@@ -99,27 +112,27 @@ export default function TabRecommendations({ patient, appointments }: { patient:
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-text-muted mb-1 uppercase tracking-wider">Plan</label>
-              <select value={selectedPackage} onChange={e => setSelectedPackage(e.target.value)} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm font-medium">
-                <option value="plan-personalized-diet">Personalized Diet Plan</option>
-                <option value="plan-monthly-transformation">Monthly Transformation Program</option>
-                <option value="plan-weekly-coaching">Weekly Coaching</option>
+              <select value={selectedPackage} onChange={handlePackageChange} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm font-medium">
+                <option value="recommended-plan">Personalized Diet Plan</option>
+                <option value="monthly-consultation">Monthly Transformation Program</option>
+                <option value="weekly-consultation">Weekly Coaching</option>
               </select>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-text-muted mb-1 uppercase tracking-wider">Base Price (₹)</label>
-                <input type="number" value={basePrice} onChange={e => setBasePrice(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm" />
+                <input type="number" value={basePriceInput} onChange={e => setBasePriceInput(e.target.value)} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-text-muted mb-1 uppercase tracking-wider">Complexity Charge (₹)</label>
-                <input type="number" value={complexityCharge} onChange={e => setComplexityCharge(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm" />
+                <input type="number" value={complexityChargeInput} onChange={e => setComplexityChargeInput(e.target.value)} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm" />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-text-muted mb-1 uppercase tracking-wider">Additional Services (₹)</label>
-              <input type="number" value={additionalServices} onChange={e => setAdditionalServices(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm" />
+              <label className="block text-xs font-bold text-text-muted mb-1 uppercase tracking-wider">Additional Services</label>
+              <textarea value={additionalServices} onChange={e => setAdditionalServices(e.target.value)} placeholder="e.g. Personalized meal plan, supplement review..." rows={2} className="w-full px-4 py-3 rounded-xl border bg-gray-50 outline-none text-sm" />
             </div>
 
             <div className="pt-4 border-t border-gray-100">
@@ -159,10 +172,12 @@ export default function TabRecommendations({ patient, appointments }: { patient:
               <span>Clinical Complexity</span>
               <span className="text-dark">₹{complexityCharge}</span>
             </div>
+            {additionalServices ? (
             <div className="flex justify-between text-text-muted">
               <span>Additional Services</span>
-              <span className="text-dark">₹{additionalServices}</span>
+              <span className="text-dark max-w-[200px] text-right">{additionalServices}</span>
             </div>
+            ) : null}
             {settings?.consultationCreditEnabled && (
               <div className="flex justify-between text-emerald-600 font-medium">
                 <span>Consultation Credit</span>
@@ -198,7 +213,9 @@ export default function TabRecommendations({ patient, appointments }: { patient:
               return (
                 <div key={rec.id} className="bg-white border border-gray-100 rounded-2xl p-5 flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-bold text-dark mb-1">{rec.packageId}</div>
+                    <div className="text-sm font-bold text-dark mb-1">
+                      {config.business.packages.find(p => p.id === rec.packageId)?.name || 'Plan unavailable'}
+                    </div>
                     <div className="text-xs text-text-muted">{new Date(rec.recommendedAt).toLocaleString()}</div>
                   </div>
                   

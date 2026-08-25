@@ -65,7 +65,7 @@ export class ClinicCalendarService {
     return await response.json();
   }
 
-  static async getUserProfile(accessToken: string): Promise<{ email: string; email_verified: boolean }> {
+  static async getUserProfile(accessToken: string): Promise<{ email: string; verified_email: boolean }> {
     const response = await fetch(`https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${accessToken}`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,

@@ -25,7 +25,7 @@ export class PaymentAdapter {
    * Generates a payment order using Cashfree's API.
    * customerDetails requires { customer_id, customer_phone, customer_email, customer_name }
    */
-  static async createOrder(amount: number, currency: string = 'INR', reference: string, customerDetails: Record<string, string>, appointmentId: string) {
+  static async createOrder(amount: number, currency: string = 'INR', reference: string, customerDetails: Record<string, string>, appointmentId?: string, invoiceId?: string, recommendationId?: string) {
     const url = `${this.getBaseUrl()}/orders`;
     const payload = {
       order_amount: amount,
@@ -41,7 +41,9 @@ export class PaymentAdapter {
         return_url: `${config.app.url}/api/webhooks/cashfree/return?order_id={order_id}`
       },
       order_tags: {
-        appointment_id: appointmentId
+        appointment_id: appointmentId || '',
+        invoice_id: invoiceId || '',
+        recommendation_id: recommendationId || ''
       }
     };
 

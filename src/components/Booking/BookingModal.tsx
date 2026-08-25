@@ -11,9 +11,11 @@ import Step3PackageSelection from "./Step3PackageSelection";
 import Step4Confirmation from "./Step4Confirmation";
 import Step8Payment from "./Step8Payment";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 function ModalContent() {
   const { isOpen, setIsOpen, currentStep, confirmedAppointment, selectedPackage } = useBooking();
+  const pathname = usePathname() || '';
 
   // Prevent background scrolling when modal is open
   useEffect(() => {
@@ -24,6 +26,9 @@ function ModalContent() {
     }
     return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen]);
+
+  // Prevent BookingModal from hijacking the standalone invoice payment page
+  if (pathname.startsWith('/pay')) return null;
 
   if (!isOpen) return null;
 

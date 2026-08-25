@@ -36,11 +36,12 @@ export async function GET(request: Request) {
     const tokens = await ClinicCalendarService.exchangeCodeForTokens(code);
     const profile = await ClinicCalendarService.getUserProfile(tokens.access_token as string);
 
-    if (!profile.email || !profile.email_verified) {
+    if (!profile.email || !profile.verified_email) {
       return NextResponse.redirect(new URL('/admin/login?error=unauthorized_google_account', config.app.url));
     }
 
-    const admin = await DatabaseService.admins.findByEmail(profile.email);
+    const normalizedEmail = profile.email.trim().toLowerCase();
+    const admin = await DatabaseService.admins.findByEmail(normalizedEmail);
     
     if (!admin || !admin.is_active) {
       return NextResponse.redirect(new URL('/admin/login?error=unauthorized_google_account', config.app.url));

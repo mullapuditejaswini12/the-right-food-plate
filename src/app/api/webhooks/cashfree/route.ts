@@ -54,15 +54,56 @@ export async function POST(req: Request) {
       return NextResponse.json({ received: true, ignored: true });
     }
 
-    // 1. Find Appointment by trusted Cashfree order_id (bookingReference) or order_tags
+    // 1. Determine if this is an Appointment-bound or Standalone Invoice payment
     const appointmentId = data.order.order_tags?.appointment_id;
+    const invoiceId = data.order.order_tags?.invoice_id;
+
+    // Standalone Invoice Flow
+    if (invoiceId && !appointmentId) {
+      const invoices = await DatabaseService.invoices.findAll();
+      const invoice = invoices.find(i => i.id === invoiceId);
+
+      if (!invoice) {
+        console.error(`[Cashfree Webhook] No invoice found for order ${orderId}, invoiceId ${invoiceId}`);
+        return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
+      }
+
+      if (paymentAmount !== invoice.finalTotal) {
+        console.error(`[Cashfree Webhook] Amount mismatch for invoice ${invoiceId}`);
+        return NextResponse.json({ error: 'Amount mismatch' }, { status: 400 });
+      }
+
+      if (paymentCurrency !== 'INR') {
+        return NextResponse.json({ error: 'Currency mismatch' }, { status: 400 });
+      }
+
+      if (invoice.status === 'Paid') {
+        return NextResponse.json({ received: true, already_paid: true });
+      }
+
+      const recommendationId = data.order.order_tags?.recommendation_id;
+
+      const paymentData = {
+        gatewayTransactionId: String(cfPaymentId),
+        gatewayOrderId: String(orderId),
+        amount: invoice.finalTotal || 0,
+        currency: 'INR',
+        patientId: invoice.patientId,
+        recommendationId
+      };
+
+      await BookingService.fulfillInvoicePayment(invoice.id, paymentData);
+      return NextResponse.json({ success: true });
+    }
+
+    // Appointment-bound Flow
     const appointments = await DatabaseService.appointments.listAll();
-    
+
     let appointment = null;
     if (appointmentId) {
       appointment = appointments.find(a => a.id === appointmentId);
-    } 
-    
+    }
+
     // Fallback to bookingReference if tags are missing
     if (!appointment) {
       appointment = appointments.find(a => a.bookingReference === orderId);
@@ -94,7 +135,8 @@ export async function POST(req: Request) {
       gatewayTransactionId: String(cfPaymentId),
       gatewayOrderId: String(orderId),
       amount: appointment.packagePrice || 0,
-      currency: 'INR'
+      currency: 'INR',
+      patientId: appointment.patientId
     };
 
     await BookingService.fulfillVerifiedPayment(appointment.id, paymentData);

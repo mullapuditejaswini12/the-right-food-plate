@@ -350,89 +350,60 @@ export class BookingService {
     return { success: true };
   }
 
-  static async fulfillVerifiedPayment(appointmentId: string, paymentData: { gatewayTransactionId: string, gatewayOrderId: string, amount: number, currency: string }) {
-    const appt = await DatabaseService.appointments.findById(appointmentId);
-    if (!appt) return { success: false, error: "Appointment not found." };
-
-    // Quick in-memory check (optimization)
-    if (appt.paymentStatus === 'Paid') {
-      return { success: true, message: "Payment already fulfilled" };
-    }
-
-    const transactionId = paymentData.gatewayTransactionId;
+  static async fulfillVerifiedPayment(appointmentId: string, paymentData: { gatewayTransactionId: string, gatewayOrderId: string, amount: number, currency: string, patientId: string }) {
     const receiptNumber = `RCT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    // ATOMIC CLAIM
-    const { data: claimData, error: claimError } = await supabase
-      .from('appointments')
-      .update({
-        payment_status: 'Paid',
-        status: 'Booked',
-        transaction_id: transactionId,
-        booking_reference: paymentData.gatewayOrderId,
-        receipt_number: receiptNumber
-      })
-      .eq('id', appointmentId)
-      .neq('payment_status', 'Paid')
-      .select();
-
-    if (claimError || !claimData || claimData.length === 0) {
-      // If 0 rows returned, another concurrent process already claimed this payment
-      return { success: true, message: "Payment already fulfilled by concurrent process" };
-    }
-
-    // Now it is safe to execute side effects
-    let invoice = await DatabaseService.invoices.findByAppointment(appointmentId);
-    if (!invoice) {
-      invoice = await DatabaseService.invoices.create({
-        id: crypto.randomUUID(),
-        patientId: appt.patientId,
-        appointmentId: appt.id,
-        status: 'Paid',
-        basePrice: appt.packagePrice || 0,
-        clinicalComplexityCharge: 0,
-        additionalServicesCharge: 0,
-        consultationCredit: 0,
-        finalTotal: appt.packagePrice || 0,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      } as any);
-    } else {
-      await DatabaseService.invoices.update(invoice.id, { status: 'Paid', updatedAt: new Date().toISOString() });
-    }
-
-    // Update the invoice number now that we have it
-    await DatabaseService.appointments.update(appointmentId, {
-      invoiceNumber: invoice.id
+    // Call the single atomic PostgreSQL RPC to handle all DB state
+    const { data, error } = await supabase.rpc('fulfill_payment', {
+      p_appointment_id: appointmentId,
+      p_patient_id: paymentData.patientId,
+      p_transaction_id: paymentData.gatewayTransactionId,
+      p_order_id: paymentData.gatewayOrderId,
+      p_amount: paymentData.amount,
+      p_currency: paymentData.currency,
+      p_receipt_number: receiptNumber
     });
 
-    await DatabaseService.payments.create({
-      id: transactionId,
-      appointment_id: appt.id,
-      patient_id: appt.patientId,
-      gateway: 'cashfree',
-      gateway_transaction_id: transactionId,
-      gateway_order_id: paymentData.gatewayOrderId,
-      currency: paymentData.currency,
-      amount: paymentData.amount,
-      payment_status: 'Paid',
-      payment_method: 'Online',
-      paid_at: new Date().toISOString(),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    } as any);
+    if (error) {
+      console.error('[BookingService] fulfill_payment RPC Error:', error);
+      return { success: false, error: 'Payment fulfillment failed at database level' };
+    }
 
-    await PatientService.addTimelineEvent(appt.patientId, 'Consultation Booked', 'System', appointmentId);
-    await PatientService.addTimelineEvent(appt.patientId, `Payment verified. TXN: ${transactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
+    if (!data || !data.success) {
+      console.error('[BookingService] fulfill_payment logic failed:', data);
+      return { success: false, error: data?.message || 'Payment fulfillment logic rejected the request' };
+    }
 
-    const { AuditService } = await import('./AuditService');
-    await AuditService.log('Payment Completed', 'Payment', transactionId, 'System Webhook');
+    // The payment is successfully committed to the database.
+    // If it was already processed (idempotent duplicate), we skip side effects here
+    if (data.message === 'Payment already fulfilled by this transaction') {
+       return { success: true, message: data.message };
+    }
 
-    // Phase 4: Sync to Clinic Google Calendar
+    // Side effects follow AFTER successful DB commit
+    // 1. Re-fetch committed records for downstream use
+    const appt = await DatabaseService.appointments.findById(appointmentId);
+    if (!appt) {
+      console.warn(`[BookingService] DB fulfillment succeeded, but failed to re-fetch appointment ${appointmentId} for side effects.`);
+      return { success: true, message: 'Payment successfully processed (Side-effects pending: failed to re-fetch appointment)' };
+    }
+    const invoice = await DatabaseService.invoices.findByAppointment(appointmentId);
+    const patient = await PatientService.getPatientById(paymentData.patientId);
+
+    // 2. Timeline and Audit
+    try {
+      await PatientService.addTimelineEvent(paymentData.patientId, 'Consultation Booked', 'System', appointmentId);
+      await PatientService.addTimelineEvent(paymentData.patientId, `Payment verified. TXN: ${paymentData.gatewayTransactionId}, Receipt: ${receiptNumber}`, 'System', appointmentId);
+      const { AuditService } = await import('./AuditService');
+      await AuditService.log('Payment Completed', 'Payment', paymentData.gatewayTransactionId, 'System Webhook');
+    } catch (auditErr) {
+      console.error('[BookingService] Failed to write timeline/audit logs:', auditErr);
+    }
+
+    // 3. Sync to Clinic Google Calendar
     let calendarSyncSuccess = false;
     try {
       const { ClinicCalendarService } = await import('./ClinicCalendarService');
-      const patient = await PatientService.getPatientById(appt.patientId);
       if (patient) {
         const syncRes = await ClinicCalendarService.syncAppointment(appt, patient);
         calendarSyncSuccess = syncRes.success;
@@ -441,11 +412,10 @@ export class BookingService {
       console.error('[BookingService] Failed to sync to Google Calendar:', err);
     }
 
-    // Phase 4: Send patient confirmation email (only if calendar sync succeeded)
+    // 4. Send patient confirmation email (currently dependent on Calendar success for Meet link)
     if (calendarSyncSuccess && invoice) {
       try {
         const { GmailService } = await import('./GmailService');
-        const patient = await PatientService.getPatientById(appt.patientId);
         if (patient) {
           const payments = await DatabaseService.payments.findByAppointmentId(appointmentId);
           const emailPayment = payments && payments.length > 0 ? payments[0] : null;
@@ -456,7 +426,63 @@ export class BookingService {
       }
     }
 
-    return { success: true };
+    return { success: true, message: 'Payment and side effects processed successfully' };
+  }
+
+  static async fulfillInvoicePayment(invoiceId: string, paymentData: { gatewayTransactionId: string, gatewayOrderId: string, amount: number, currency: string, patientId: string, recommendationId?: string }) {
+    const { data, error } = await supabase.rpc('fulfill_invoice_payment', {
+      p_invoice_id: invoiceId,
+      p_patient_id: paymentData.patientId,
+      p_transaction_id: paymentData.gatewayTransactionId,
+      p_order_id: paymentData.gatewayOrderId,
+      p_amount: paymentData.amount,
+      p_currency: paymentData.currency || 'INR',
+      p_recommendation_id: paymentData.recommendationId || null
+    });
+
+    if (error) {
+      console.error('[BookingService] fulfill_invoice_payment RPC Error:', error);
+      return { success: false, error: 'Invoice payment fulfillment failed at database level' };
+    }
+
+    if (!data || !data.success) {
+      console.error('[BookingService] fulfill_invoice_payment logic failed:', data);
+      return { success: false, error: data?.message || 'Invoice payment fulfillment logic rejected the request' };
+    }
+
+    if (data.message === 'Payment already fulfilled by this transaction') {
+       return { success: true, message: data.message };
+    }
+
+    // Side effects follow AFTER successful DB commit
+    try {
+      const patient = await DatabaseService.patients.findById(paymentData.patientId);
+      const invoice = await DatabaseService.invoices.findById(invoiceId);
+      let planName = 'Consultation / Service';
+      if (invoice?.planId) {
+        const plan = await DatabaseService.packages.findById(invoice.planId);
+        if (plan) planName = plan.name;
+      }
+      const paymentIdToFetch = data.payment_id || invoice?.paymentId;
+      const payment = paymentIdToFetch ? await DatabaseService.payments.findById(paymentIdToFetch) : null;
+
+      if (patient && invoice && payment) {
+        const { GmailService } = await import('./GmailService');
+        await GmailService.sendStandaloneInvoiceConfirmation(patient, invoice, payment, planName);
+      }
+
+      const formattedAmount = `₹${paymentData.amount.toLocaleString('en-IN')}`;
+      await PatientService.addTimelineEvent(paymentData.patientId, `Payment received: ${formattedAmount}`);
+      await PatientService.addTimelineEvent(paymentData.patientId, `Invoice marked Paid`);
+      await PatientService.addTimelineEvent(paymentData.patientId, `Payment confirmation email sent`);
+
+      const { AuditService } = await import('./AuditService');
+      await AuditService.log('Invoice Payment Completed', 'Invoice', invoiceId, 'System Webhook', { newValue: { gatewayTransactionId: paymentData.gatewayTransactionId } });
+    } catch (auditErr) {
+      console.error('[BookingService] Failed to write timeline/audit logs:', auditErr);
+    }
+
+    return { success: true, message: 'Invoice payment and side effects processed successfully' };
   }
 
   static async updatePaymentStatus(id: string, paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded'): Promise<boolean> {
@@ -516,6 +542,7 @@ export class BookingService {
 
     let invoices = await DatabaseService.invoices.findAll();
     let recommendations = await DatabaseService.recommendations.findAll();
+    const payments = await DatabaseService.payments.findAll();
 
     if (!config.app.demoMode) {
       appointments = appointments.filter(a => !a.isDemo);
@@ -533,7 +560,8 @@ export class BookingService {
       settings,
       overrides,
       invoices,
-      recommendations
+      recommendations,
+      payments
     };
   }
 }

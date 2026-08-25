@@ -131,6 +131,7 @@ export async function createPendingAppointment(
 }
 
 export async function createPaymentIntent(appointmentId: string) {
+  console.trace("[APPOINTMENT-PAYMENT] createPaymentIntent called with id:", appointmentId);
   try {
     const { DatabaseService } = await import("@/lib/services/DatabaseService");
     const appointment = await DatabaseService.appointments.findById(appointmentId);
@@ -216,7 +217,7 @@ export async function createPaymentIntent(appointmentId: string) {
   }
 }
 
-export async function verifyCashfreePaymentAction(orderId: string) {
+export async function verifyCashfreePaymentAction(orderId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const { DatabaseService } = await import('@/lib/services/DatabaseService');
     const { PaymentAdapter } = await import('@/lib/services/PaymentAdapter');
@@ -254,7 +255,8 @@ export async function verifyCashfreePaymentAction(orderId: string) {
       gatewayTransactionId: cfPaymentId,
       gatewayOrderId: orderId,
       amount: appointment.packagePrice || 0, // Using server-side authoritative price
-      currency: 'INR'
+      currency: 'INR',
+      patientId: appointment.patientId
     };
 
     const result = await BookingService.fulfillVerifiedPayment(appointment.id, paymentData);
@@ -264,6 +266,72 @@ export async function verifyCashfreePaymentAction(orderId: string) {
     return { success: true };
   } catch (e: unknown) {
     console.error("[verifyCashfreePaymentAction] Error:", e);
+    return { success: false, error: "Checkout verification failed." };
+  }
+}
+
+export async function verifyInvoiceCashfreePaymentAction(orderId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { DatabaseService } = await import('@/lib/services/DatabaseService');
+    const { PaymentAdapter } = await import('@/lib/services/PaymentAdapter');
+    const { BookingService } = await import('@/lib/services/BookingService');
+    const { revalidatePath } = await import('next/cache');
+
+    // 1. Fetch the exact order from Cashfree using secret API
+    const cfOrder = await PaymentAdapter.getOrder(orderId);
+    if (!cfOrder || cfOrder.order_status !== 'PAID') {
+      return { success: false, error: "Payment is not verified as PAID." };
+    }
+
+    // 2. Fetch the payments for this order to find the successful transaction ID
+    const payments = await PaymentAdapter.getOrderPayments(orderId);
+    const successfulPayment = payments.find((p: { payment_status: string, cf_payment_id: string }) => p.payment_status === 'SUCCESS');
+    const cfPaymentId = successfulPayment ? successfulPayment.cf_payment_id : 'unknown';
+
+    // 3. Find invoice by order ID (invoiceNumber or id)
+    const invoiceId = cfOrder.order_tags?.invoice_id;
+    if (!invoiceId) {
+      return { success: false, error: "Order is missing invoice_id in order_tags." };
+    }
+
+    const invoices = await DatabaseService.invoices.findAll();
+    const invoice = invoices.find(i => i.id === invoiceId);
+
+    if (!invoice) {
+      return { success: false, error: "Invoice not found for this order." };
+    }
+
+    // 4. Validate Amount and Currency
+    if (cfOrder.order_amount !== invoice.finalTotal) {
+      return { success: false, error: "Amount mismatch detected." };
+    }
+    if (cfOrder.order_currency !== 'INR') {
+      return { success: false, error: "Currency mismatch detected." };
+    }
+
+    // 5. Check Idempotency
+    if (invoice.status === 'Paid') {
+      return { success: true };
+    }
+
+    // 6. Fulfill Payment safely
+    const recommendationId = cfOrder.order_tags?.recommendation_id;
+    const paymentData = {
+      gatewayTransactionId: String(cfPaymentId),
+      gatewayOrderId: String(orderId),
+      amount: invoice.finalTotal || 0,
+      currency: 'INR',
+      patientId: invoice.patientId,
+      recommendationId
+    };
+
+    const result = await BookingService.fulfillInvoicePayment(invoice.id, paymentData);
+    if (!result.success) return result;
+
+    revalidatePath("/admin");
+    return { success: true };
+  } catch (err: unknown) {
+    console.error("[verifyInvoiceCashfreePaymentAction] Error:", err instanceof Error ? err.message : err);
     return { success: false, error: "Checkout verification failed." };
   }
 }
@@ -319,7 +387,7 @@ export async function fetchDashboardData() {
     return await BookingService.getDashboardData();
   } catch (error) {
     console.error("[ACTION] Dashboard data fetch error:", error);
-    return { appointments: [], patients: [], settings: null, overrides: [], invoices: [], recommendations: [] };
+    return { appointments: [], patients: [], settings: null, overrides: [], invoices: [], recommendations: [], payments: [] };
   }
 }
 
@@ -827,5 +895,107 @@ export async function publicSubmitIntakeAction(
         (error instanceof Error ? error.message : null) ||
         "Failed to submit intake form.",
     };
+  }
+}
+
+export async function createInvoicePaymentIntent(invoiceId: string) {
+  console.log("[INVOICE-PAYMENT] createInvoicePaymentIntent called with invoiceId:", invoiceId);
+  try {
+    const { DatabaseService } = await import("@/lib/services/DatabaseService");
+    const invoice = await DatabaseService.invoices.findById(invoiceId);
+
+    if (!invoice) {
+      throw new Error("Invalid invoice.");
+    }
+
+    if (invoice.status === 'Paid') {
+      return { success: false, error: "Payment is already completed." };
+    }
+
+    const { PaymentAdapter } = await import("@/lib/services/PaymentAdapter");
+    const { supabase } = await import("@/lib/supabase/client");
+
+    // Fetch patient info for customer details
+    const patient = invoice.patientId
+      ? await DatabaseService.patients.findById(invoice.patientId)
+      : null;
+
+    const customerDetails = {
+      id: invoice.patientId || 'guest',
+      name: patient?.fullName || 'Guest User',
+      email: patient?.email || 'guest@example.com',
+      phone: patient?.phone || '9999999999'
+    };
+
+    // Find the recommendation to pass down
+    const { data: recData } = await supabase
+      .from('recommendations')
+      .select('id')
+      .eq('patient_id', invoice.patientId)
+      .eq('status', 'Pending')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    const recommendationId = recData?.id;
+
+    // Use invoiceNumber as the base, or invoice.id
+    const baseOrderId = invoice.invoiceNumber || invoice.id;
+    let finalOrderId = baseOrderId;
+    let finalSessionId = '';
+    let finalAmount = invoice.finalTotal;
+    let finalCurrency = 'INR';
+    let needsNewOrder = true;
+
+    // Try to get the existing order associated with this invoice base ID
+    // Cashfree order IDs must be unique, so if we've recreated it before,
+    // we need a way to know the latest active order ID. But Cashfree creates it by invoiceNumber.
+    // Let's check the base one first.
+    try {
+      const existingOrder = await PaymentAdapter.getOrder(baseOrderId);
+      if (existingOrder) {
+        if (existingOrder.order_status === 'PAID') {
+           return { success: true, alreadyPaid: true, paymentSessionId: null, orderId: existingOrder.order_id };
+        }
+        if (existingOrder.order_status === 'ACTIVE') {
+           needsNewOrder = false;
+           finalSessionId = existingOrder.payment_session_id;
+           finalAmount = existingOrder.order_amount;
+           finalCurrency = existingOrder.order_currency;
+        } else {
+           // Terminal order (e.g. EXPIRED), create a new one with a unique suffix
+           finalOrderId = `${baseOrderId}_${Date.now()}`;
+        }
+      }
+    } catch (err) {
+      // Order doesn't exist yet, safe to create with baseOrderId
+    }
+
+    if (needsNewOrder) {
+      const order = await PaymentAdapter.createOrder(
+        invoice.finalTotal,
+        'INR',
+        finalOrderId,
+        customerDetails,
+        undefined, // appointmentId
+        invoice.id, // invoiceId
+        recommendationId
+      );
+      finalOrderId = order.order_id;
+      finalSessionId = order.payment_session_id;
+      finalAmount = order.order_amount;
+      finalCurrency = order.order_currency;
+    }
+
+    return {
+      success: true,
+      orderId: finalOrderId,
+      paymentSessionId: finalSessionId,
+      amount: finalAmount,
+      currency: finalCurrency
+    };
+  } catch (e: unknown) {
+    console.error("[createInvoicePaymentIntent] Error:", e);
+    return { success: false, error: "Failed to create invoice payment intent." };
   }
 }

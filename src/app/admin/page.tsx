@@ -353,6 +353,7 @@ export default function AdminDashboard() {
           <ProductivityMetrics 
             todaysAppointments={todaysAppointments} 
             allAppointments={data.appointments} 
+            payments={data.payments}
             onFilterClick={setFilterState} 
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
