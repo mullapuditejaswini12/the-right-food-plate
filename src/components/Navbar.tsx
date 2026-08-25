@@ -23,6 +23,18 @@ export default function Navbar() {
   const { navigate } = useNavigation();
   const { setIsOpen } = useBooking();
 
+  const rawNumber = config.business.whatsappNumber;
+  const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
+  const prefilledMessage = encodeURIComponent("Hello, I would like to know more about your nutrition consultation services.");
+  const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
+
+  const handleWhatsAppClick = (e: React.MouseEvent) => {
+    if (!whatsappNumber) {
+      e.preventDefault();
+      console.warn("[WhatsApp] Contact number is missing or invalid in configuration.");
+    }
+  };
+
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
@@ -87,11 +99,15 @@ export default function Navbar() {
             {/* Desktop CTA */}
             <div className="hidden lg:flex items-center gap-3">
               <a
-                href={`https://wa.me/${config.business.whatsappNumber}`}
-                target="_blank"
+                href={whatsappHref}
+                target={whatsappNumber ? "_blank" : undefined}
                 rel="noopener noreferrer"
-                className="p-2.5 rounded-full text-[#25D366] hover:bg-[#25D366]/10 transition-all duration-300"
-                aria-label="WhatsApp"
+                onClick={handleWhatsAppClick}
+                className={`p-2.5 rounded-full text-[#25D366] transition-all duration-300 ${
+                  whatsappNumber ? 'hover:bg-[#25D366]/10 cursor-pointer' : 'opacity-50 cursor-not-allowed grayscale'
+                }`}
+                aria-label="Chat with us on WhatsApp"
+                title="Chat with us on WhatsApp"
               >
                 <i className="bi bi-whatsapp text-xl" />
               </a>
@@ -167,11 +183,22 @@ export default function Navbar() {
                 </div>
                 <div className="space-y-3 pt-6 border-t border-gray-100">
                   <a
-                    href={`https://wa.me/${config.business.whatsappNumber}`}
-                    target="_blank"
+                    href={whatsappHref}
+                    target={whatsappNumber ? "_blank" : undefined}
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full px-6 py-3 text-white font-semibold rounded-full bg-[#25D366] shadow-lg"
-                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-center gap-2 w-full px-6 py-3 text-white font-semibold rounded-full bg-[#25D366] shadow-lg ${
+                      whatsappNumber ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed grayscale'
+                    }`}
+                    onClick={(e) => {
+                      if (!whatsappNumber) {
+                        e.preventDefault();
+                        console.warn("[WhatsApp] Contact number is missing or invalid in configuration.");
+                      } else {
+                        setMobileOpen(false);
+                      }
+                    }}
+                    aria-label="Chat with us on WhatsApp"
+                    title="Chat with us on WhatsApp"
                   >
                     <i className="bi bi-whatsapp" />
                     WhatsApp

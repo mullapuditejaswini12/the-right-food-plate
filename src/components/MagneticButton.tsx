@@ -14,6 +14,9 @@ interface MagneticButtonProps {
   size?: "sm" | "md" | "lg";
   icon?: string;
   openBookingModal?: boolean;
+  disabled?: boolean;
+  ariaLabel?: string;
+  title?: string;
 }
 
 export default function MagneticButton({
@@ -25,6 +28,9 @@ export default function MagneticButton({
   size = "md",
   icon,
   openBookingModal = false,
+  disabled = false,
+  ariaLabel,
+  title,
 }: MagneticButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -65,24 +71,34 @@ export default function MagneticButton({
     ref,
     onMouseMove: handleMouse,
     onMouseLeave: handleMouseLeave,
-    className: "inline-block",
+    className: className.includes('w-full') ? "block w-full sm:inline-block sm:w-auto" : "inline-block",
   };
 
   const buttonClass = `
     inline-flex items-center justify-center font-semibold rounded-full
-    transition-all duration-300 cursor-pointer
-    ${variantStyles[variant]}
+    transition-all duration-300
+    ${disabled ? 'opacity-50 cursor-not-allowed grayscale' : 'cursor-pointer ' + variantStyles[variant]}
     ${sizeStyles[size]}
     ${className}
   `;
 
   const handleClick = (e: React.MouseEvent) => {
+    if (disabled) {
+      e.preventDefault();
+      if (onClick) onClick();
+      return;
+    }
+
     if (openBookingModal && booking) {
       e.preventDefault();
       booking.setIsOpen(true);
     } else if (onClick) {
       onClick();
     } else if (href) {
+      if (href.startsWith("http")) {
+        // Allow native link behavior for external URLs
+        return;
+      }
       e.preventDefault();
       navigate(href);
     }
@@ -101,12 +117,14 @@ export default function MagneticButton({
           rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
           className={buttonClass}
           onClick={handleClick}
+          aria-label={ariaLabel}
+          title={title}
         >
           {icon && <i className={`bi bi-${icon}`} />}
           {children}
         </a>
       ) : (
-        <button className={buttonClass} onClick={handleClick}>
+        <button className={buttonClass} onClick={handleClick} disabled={disabled} aria-label={ariaLabel} title={title}>
           {icon && <i className={`bi bi-${icon}`} />}
           {children}
         </button>

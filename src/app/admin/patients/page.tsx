@@ -19,7 +19,7 @@ function PatientsCRMContent() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   // Filters & Sorting
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -28,11 +28,11 @@ function PatientsCRMContent() {
   const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
   const { showToast, confirmDialog } = useAdminUI();
   const router = useRouter();
-  
+
   // Search logic
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
-  
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
     return () => clearTimeout(timer);
@@ -48,7 +48,7 @@ function PatientsCRMContent() {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
-  
+
   const { setIsOpen: setBookingOpen, setPatientData } = useBooking();
 
   const loadData = async () => {
@@ -60,7 +60,7 @@ function PatientsCRMContent() {
   };
 
   useEffect(() => {
-     
+
     loadData();
 
     const handleFocus = () => loadData();
@@ -88,24 +88,24 @@ function PatientsCRMContent() {
 
   // Filter & Sort Logic
   const filteredPatients = patients.filter(p => {
-    const matchesSearch = 
-      p.fullName.toLowerCase().includes(debouncedSearch.toLowerCase()) || 
+    const matchesSearch =
+      p.fullName.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
       p.email.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
       p.phone.includes(debouncedSearch);
-      
+
     const matchesStatus = statusFilter === "All" || p.status === statusFilter || (!p.status && statusFilter === "Lead");
-    
+
     return matchesSearch && matchesStatus;
   }).sort((a, b) => {
     if (sortBy === "Newest") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     if (sortBy === "Oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     if (sortBy === "Alphabetical") return a.fullName.localeCompare(b.fullName);
-    
+
     // Sort by Last Consultation
     if (sortBy === "LastConsultation") {
       const aAppt = appointments.filter(apt => apt.patientId === a.id && new Date(apt.date) <= new Date()).sort((x,y) => new Date(y.date).getTime() - new Date(x.date).getTime())[0];
       const bAppt = appointments.filter(apt => apt.patientId === b.id && new Date(apt.date) <= new Date()).sort((x,y) => new Date(y.date).getTime() - new Date(x.date).getTime())[0];
-      
+
       const aDate = aAppt ? new Date(aAppt.date).getTime() : 0;
       const bDate = bAppt ? new Date(bAppt.date).getTime() : 0;
       return bDate - aDate;
@@ -119,16 +119,16 @@ function PatientsCRMContent() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <h2 className="text-3xl font-bold font-[var(--font-heading)] text-dark mb-1">Patients CRM</h2>
           <p className="text-text-light text-sm">Manage patient profiles, medical records, and lifecycle.</p>
         </div>
-        
+
         <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-          <button 
+          <button
             onClick={() => setIsNewPatientModalOpen(true)}
             className="px-6 py-3 bg-primary text-white font-medium rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center gap-2 whitespace-nowrap active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
           >
@@ -138,19 +138,19 @@ function PatientsCRMContent() {
       </div>
 
       {/* Advanced Filters */}
-      <div className="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm flex flex-col md:flex-row gap-4 items-center">
-        <div className="relative w-full md:flex-1">
-          <i className="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"></i>
-          <input 
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-lg">
+          <i className="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          <input
             ref={searchInputRef}
-            type="text" 
-            placeholder="Search by name, email, or phone... (⌘/)" 
+            type="text"
+            placeholder="Search by name, email, or phone..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-10 py-3 rounded-2xl border border-gray-200 focus:border-primary bg-gray-50 outline-none transition-all text-sm focus-visible:ring-2 focus-visible:ring-primary/30"
           />
           {searchTerm && (
-            <button 
+            <button
               onClick={() => setSearchTerm("")}
               className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
               aria-label="Clear search"
@@ -160,9 +160,9 @@ function PatientsCRMContent() {
           )}
         </div>
 
-        <div className="flex w-full md:w-auto gap-4">
-          <div className="w-full md:w-48 relative">
-            <select 
+        <div className="flex w-full sm:w-auto gap-4 shrink-0">
+          <div className="w-full sm:w-48 relative">
+            <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="w-full pl-4 pr-10 py-3 rounded-2xl border border-gray-200 bg-gray-50 outline-none appearance-none text-sm text-dark font-medium cursor-pointer focus:border-primary transition-all"
@@ -173,25 +173,11 @@ function PatientsCRMContent() {
               <option value="Active Program">Active Program</option>
               <option value="Completed">Completed</option>
             </select>
-            <i className="bi bi-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
-          </div>
-
-          <div className="w-full md:w-48 relative">
-            <select 
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full pl-4 pr-10 py-3 rounded-2xl border border-gray-200 bg-gray-50 outline-none appearance-none text-sm text-dark font-medium cursor-pointer focus:border-primary transition-all"
-            >
-              <option value="Newest">Sort: Newest First</option>
-              <option value="Oldest">Sort: Oldest First</option>
-              <option value="Alphabetical">Sort: A-Z</option>
-              <option value="LastConsultation">Sort: Last Consultation</option>
-            </select>
-            <i className="bi bi-sort-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+            <i className="bi bi-funnel absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
           </div>
         </div>
       </div>
-      
+
       <div className="text-sm text-text-muted font-medium mb-4">
         Showing {filteredPatients.length} of {patients.length} patients
       </div>
@@ -227,8 +213,8 @@ function PatientsCRMContent() {
       {/* Main Table */}
       <div className="bg-white border border-gray-100 rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
+          <table className="w-full text-left border-collapse block lg:table">
+            <thead className="hidden lg:table-header-group">
               <tr className="border-b border-gray-100 text-text-muted text-[11px] font-bold uppercase tracking-wider bg-gray-50/50 sticky top-0 z-[1]">
                 <th className="p-5 pl-8">Patient / Contact</th>
                 <th className="p-5">Clinical Profile</th>
@@ -237,7 +223,7 @@ function PatientsCRMContent() {
                 <th className="p-5 pr-8 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50 bg-white">
+            <tbody className="divide-y lg:divide-y-0 lg:divide-gray-50 bg-white block lg:table-row-group">
               <AnimatePresence>
                 {filteredPatients.length === 0 ? (
                   <tr>
@@ -253,14 +239,14 @@ function PatientsCRMContent() {
                   </tr>
                 ) : (
                   filteredPatients.map((patient: Patient) => (
-                    <motion.tr 
-                      key={patient.id} 
-                      initial={{ opacity: 0 }} 
+                    <motion.tr
+                      key={patient.id}
+                      initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="hover:bg-gray-50/80 transition-colors group cursor-pointer"
+                      className="hover:bg-gray-50/80 transition-colors group cursor-pointer flex flex-wrap lg:table-row border-b border-gray-100 lg:border-none p-4 lg:p-0 gap-y-4 lg:gap-y-0"
                     >
-                      <td className="p-5 pl-8">
+                      <td className="w-full sm:w-1/2 lg:w-auto lg:table-cell p-0 lg:p-5 lg:pl-8">
                         <Link href={`/admin/patients/${patient.id}`} className="flex items-center gap-4">
                           <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0">
                             {patient.fullName.charAt(0)}
@@ -272,7 +258,7 @@ function PatientsCRMContent() {
                           </div>
                         </Link>
                       </td>
-                      <td className="p-5">
+                      <td className="w-full sm:w-1/2 lg:w-auto lg:table-cell p-0 lg:p-5">
                         <div className="text-xs text-text-light space-y-1">
                           <div><span className="font-medium text-dark">Age:</span> {patient.age || '-'} • {patient.gender || '-'}</div>
                           <div className="truncate max-w-[150px]" title={patient.concern}><span className="font-medium text-dark">Primary:</span> {patient.concern || patient.medicalCondition || '-'}</div>
@@ -286,7 +272,7 @@ function PatientsCRMContent() {
                           )}
                         </div>
                       </td>
-                      <td className="p-5">
+                      <td className="w-full sm:w-1/3 lg:w-auto lg:table-cell p-0 lg:p-5 mt-2 sm:mt-0">
                         <div className="text-xs text-text-light space-y-2">
                           <div className="flex items-center gap-2">
                             <span className={`px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold tracking-wider ${patient.status === 'Lead' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
@@ -294,19 +280,19 @@ function PatientsCRMContent() {
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-gray-400"><i className="bi bi-box-arrow-in-right"></i></span> 
+                            <span className="text-gray-400"><i className="bi bi-box-arrow-in-right"></i></span>
                             <span className="font-medium text-dark text-xs">{mapLeadSource(patient.leadSource)}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="p-5">
+                      <td className="w-full sm:w-1/3 lg:w-auto lg:table-cell p-0 lg:p-5 mt-2 sm:mt-0">
                         <div className="text-xs space-y-1.5">
                           <div className="text-text-muted font-medium"><i className="bi bi-calendar-plus mr-1"></i> Added: {new Date(patient.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric'})}</div>
                           {(() => {
                             const pAppts = appointments.filter(a => a.patientId === patient.id).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
                             const nextAppt = pAppts.find(a => new Date(a.date) >= new Date());
                             const pastAppt = [...pAppts].reverse().find(a => new Date(a.date) < new Date());
-                            
+
                             return (
                               <>
                                 {pastAppt && <div className="text-text-muted flex items-center gap-1"><i className="bi bi-clock-history"></i> Last: {new Date(pastAppt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>}
@@ -316,8 +302,8 @@ function PatientsCRMContent() {
                           })()}
                         </div>
                       </td>
-                      <td className="p-5 pr-8 text-right">
-                         <div className="flex items-center justify-end gap-2 relative z-10">
+                      <td className="w-full sm:w-1/3 lg:w-auto lg:table-cell p-0 lg:p-5 lg:pr-8 mt-4 sm:mt-0 text-left lg:text-right">
+                         <div className="flex items-center lg:justify-end gap-2 relative z-10">
                            {(!patient.status || patient.status === 'Lead') && (
                              <button
                                onClick={(e) => {
@@ -344,7 +330,7 @@ function PatientsCRMContent() {
                            >
                               <i className="bi bi-arrow-right"></i>
                            </Link>
-                           <button 
+                           <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleDelete(patient.id);

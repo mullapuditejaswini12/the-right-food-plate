@@ -46,14 +46,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AdminUIProvider>
-      <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
+      <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
         {/* Mobile Overlay */}
         {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/20 z-20 md:hidden" onClick={() => setMobileMenuOpen(false)}></div>
+        <div className="fixed inset-0 bg-black/20 z-20 lg:hidden" onClick={() => setMobileMenuOpen(false)}></div>
       )}
 
       {/* Sidebar */}
-      <aside className={`w-72 bg-white border-r border-gray-100 p-6 flex flex-col h-screen fixed md:sticky top-0 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-30 transition-transform duration-300 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      <aside className={`w-72 bg-white border-r border-gray-100 p-6 flex flex-col h-screen fixed lg:sticky top-0 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-30 transition-transform duration-300 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
         <div className="mb-10 flex items-center gap-4">
           <div className="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center font-bold text-xl shadow-inner">
             <i className="bi bi-laptop"></i>
@@ -120,19 +120,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+        <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-4 flex flex-wrap justify-between items-center gap-y-3 sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <button 
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors"
+              className="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors shrink-0"
             >
               <i className="bi bi-list text-2xl"></i>
             </button>
             <h2 className="font-bold text-dark text-lg">{pageTitle}</h2>
           </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 flex-wrap ml-auto">
               <button
-                className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-gray-600 transition-colors active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none"
+                className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-gray-600 transition-colors active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 outline-none shrink-0"
                 onClick={() => {
                   const ev = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true });
                   window.dispatchEvent(ev);

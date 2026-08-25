@@ -5,13 +5,13 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const features = [
-  { name: "Online Consultation", desc: "1-on-1 expert consultation", icon: "bi-camera-video", p1: true, p2: true, p3: true, p4: true },
-  { name: "Health Assessment", desc: "Complete nutrition evaluation", icon: "bi-clipboard2-data", p1: true, p2: true, p3: true, p4: true },
-  { name: "Customized Diet Plan", desc: "Customized for your goals", icon: "bi-journal-check", p1: false, p2: true, p3: true, p4: true },
-  { name: "Weekly Progress Review", desc: "Track your improvement", icon: "bi-graph-up-arrow", p1: false, p2: true, p3: false, p4: true },
-  { name: "WhatsApp Guidance", desc: "Direct chat support", icon: "bi-whatsapp", p1: false, p2: true, p3: false, p4: true },
-  { name: "Diet Modifications", desc: "Adjustments whenever required", icon: "bi-arrow-repeat", p1: false, p2: "Weekly", p3: false, p4: "Unlimited" },
-  { name: "Duration", desc: "Program validity", icon: "bi-calendar3", p1: "1 Session", p2: "1 Week Coaching", p3: "1 Week Support", p4: "4 Weeks Coaching" },
+  { name: "Online Consultation", desc: "1-on-1 expert consult", icon: "bi-camera-video", p1: true, p2: true, p3: true, p4: true },
+  { name: "Health Assessment", desc: "Complete health evaluation", icon: "bi-clipboard2-data", p1: true, p2: true, p3: true, p4: true },
+  { name: "Custom Diet Plan", desc: "Goal-specific plan", icon: "bi-journal-check", p1: false, p2: true, p3: true, p4: true },
+  { name: "Progress Review", desc: "Track your improvement", icon: "bi-graph-up-arrow", p1: false, p2: true, p3: false, p4: true },
+  { name: "WhatsApp Support", desc: "Direct chat support", icon: "bi-whatsapp", p1: false, p2: true, p3: false, p4: true },
+  { name: "Diet Adjustments", desc: "As required", icon: "bi-arrow-repeat", p1: false, p2: "Weekly", p3: false, p4: "Unlimited" },
+  { name: "Duration", desc: "Program validity", icon: "bi-calendar3", p1: "1 Session", p2: "1 Wk Coaching", p3: "1 Wk Support", p4: "4 Wks Coaching" },
   { name: "Priority Support", desc: "Faster response", icon: "bi-star", p1: false, p2: false, p3: false, p4: true },
 ];
 
@@ -158,15 +158,15 @@ export default function PricingComparison() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: idx * 0.05 }}
-                  className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-200"
+                  className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-200"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#E8F5EE] text-primary flex items-center justify-center shrink-0">
                       <i className={`bi ${feature.icon} text-lg`}></i>
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-dark">{feature.name}</div>
-                      <div className="text-xs text-text-muted mt-0.5 max-w-[160px] truncate">{feature.desc}</div>
+                      <div className="text-sm font-bold text-dark leading-tight">{feature.name}</div>
+                      <div className="text-xs text-text-muted mt-0.5">{feature.desc}</div>
                     </div>
                   </div>
                   
@@ -177,7 +177,7 @@ export default function PricingComparison() {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 5 }}
                       transition={{ duration: 0.15 }}
-                      className={`text-sm font-bold text-right shrink-0 ${valColor}`}
+                      className={`text-sm font-bold text-left sm:text-right shrink-0 pl-13 sm:pl-0 ${valColor}`}
                     >
                       {displayVal}
                     </motion.div>

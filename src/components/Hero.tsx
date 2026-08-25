@@ -8,6 +8,11 @@ export default function Hero() {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
+  const rawNumber = config.business.whatsappNumber;
+  const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
+  const prefilledMessage = encodeURIComponent("Hi Dr. Tejaswini, I would like to enquire about booking a nutrition consultation.");
+  const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
+
   const mouseXSpring = useSpring(x, { stiffness: 150, damping: 25 });
   const mouseYSpring = useSpring(y, { stiffness: 150, damping: 25 });
 
@@ -34,7 +39,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center overflow-hidden"
+      className="relative min-h-[auto] sm:min-h-screen flex items-center overflow-hidden pt-28 pb-16 sm:py-0"
     >
       {/* Background gradients */}
       <div className="absolute inset-0 gradient-hero" />
@@ -48,7 +53,7 @@ export default function Hero() {
       <div className="absolute bottom-40 left-1/3 w-4 h-4 rounded-full bg-primary/10 animate-float" style={{ animationDelay: "2s" }} />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8 w-full">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center min-h-[80vh]">
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center min-h-[auto] sm:min-h-[80vh]">
           {/* Left Content */}
           <div className="space-y-8 pt-20 lg:pt-0">
             {/* Badge */}
@@ -69,7 +74,7 @@ export default function Hero() {
                 initial={{ opacity: 0, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.1 }}
-                className="text-[36px] sm:text-[48px] lg:text-[72px] font-extrabold leading-[1.05] tracking-tight font-[var(--font-heading)]"
+                className="text-3xl sm:text-5xl lg:text-[72px] font-extrabold leading-[1.1] tracking-tight font-[var(--font-heading)] max-w-[95%] sm:max-w-none"
               >
                 <span className="text-dark">Eat Right.</span>
                 <br />
@@ -80,11 +85,11 @@ export default function Hero() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.25 }}
-                className="mt-4 text-xl sm:text-2xl text-text-light font-medium"
+                className="mt-4 text-lg sm:text-2xl text-text-light font-medium"
               >
                 Personalized Nutrition Plans
-                <br className="hidden sm:block" />
-                <span className="text-primary"> Designed Around You.</span>
+                <br />
+                <span className="text-primary">Designed Around You.</span>
               </motion.p>
             </div>
 
@@ -93,7 +98,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
-              className="text-base sm:text-lg text-text-muted leading-relaxed max-w-xl"
+              className="text-sm sm:text-lg text-text-muted leading-relaxed w-full"
             >
               Helping people manage diabetes, PCOS, thyroid, weight loss,
               pregnancy nutrition, kidney disease, heart health and lifestyle
@@ -105,7 +110,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.55 }}
-              className="flex flex-wrap items-center gap-4"
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto"
             >
               <MagneticButton
                 href="/#contact"
@@ -113,15 +118,25 @@ export default function Hero() {
                 variant="primary"
                 size="lg"
                 icon="calendar-check"
+                className="w-full sm:w-auto"
               >
                 Book Consultation
               </MagneticButton>
 
               <MagneticButton
-                href={`https://wa.me/${config.business.whatsappNumber}`}
+                href={whatsappHref}
                 variant="whatsapp"
                 size="lg"
                 icon="whatsapp"
+                disabled={!whatsappNumber}
+                ariaLabel="Chat with us on WhatsApp"
+                title="Chat with us on WhatsApp"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  if (!whatsappNumber) {
+                    console.warn("[WhatsApp] Contact number is missing or invalid in configuration.");
+                  }
+                }}
               >
                 WhatsApp
               </MagneticButton>
@@ -132,7 +147,7 @@ export default function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.7 }}
-              className="flex items-center gap-6 pt-4"
+              className="flex flex-wrap items-center gap-4 sm:gap-6 pt-4"
             >
               <div className="flex items-center gap-2">
                 <div className="flex -space-x-2">

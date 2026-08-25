@@ -43,10 +43,10 @@ const expertiseList = [
 ];
 
 const stats = [
-  { label: "Online Consultations", value: 100, suffix: "%" },
-  { label: "Medical Nutrition Therapy", value: 100, suffix: "%" },
-  { label: "Disease Specific Nutrition", value: 50, suffix: "+" },
-  { label: "Patient Counselling", value: 2000, suffix: "+" },
+  { label: "Online Consults", value: 100, suffix: "%" },
+  { label: "Nutrition Therapy", value: 100, suffix: "%" },
+  { label: "Conditions Covered", value: 50, suffix: "+" },
+  { label: "Patients Counselled", value: 2000, suffix: "+" },
 ];
 
 // --- Sub-components ---
@@ -274,7 +274,7 @@ export default function About() {
             {/* Subtle internal gradient */}
             <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-accent/5" />
             
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 relative z-10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 relative z-10">
               {stats.map((stat, i) => (
                 <AnimatedSection key={stat.label} delay={i * 0.1}>
                   <div className="text-center group">

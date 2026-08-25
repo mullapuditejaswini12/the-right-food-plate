@@ -7,6 +7,18 @@ import { config } from "@/lib/config";
 export default function FloatingWhatsApp() {
   const [showTooltip, setShowTooltip] = useState(false);
 
+  const rawNumber = config.business.whatsappNumber;
+  const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
+  const prefilledMessage = encodeURIComponent("Hi Dr. Tejaswini, I would like to enquire about booking a nutrition consultation.");
+  const href = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
+
+  const handleClick = (e: React.MouseEvent) => {
+    if (!whatsappNumber) {
+      e.preventDefault();
+      console.warn("[WhatsApp] Contact number is missing or invalid in configuration.");
+    }
+  };
+
   return (
     <div className="fixed bottom-6 right-6 z-50">
       <AnimatePresence>
@@ -24,15 +36,19 @@ export default function FloatingWhatsApp() {
       </AnimatePresence>
 
       <motion.a
-        href={`https://wa.me/${config.business.whatsappNumber}`}
-        target="_blank"
+        href={href}
+        target={whatsappNumber ? "_blank" : undefined}
         rel="noopener noreferrer"
-        className="relative flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl shadow-[#25D366]/30 hover:shadow-2xl hover:shadow-[#25D366]/40 transition-shadow"
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.95 }}
+        onClick={handleClick}
+        className={`relative flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl shadow-[#25D366]/30 transition-shadow ${
+          whatsappNumber ? 'hover:shadow-2xl hover:shadow-[#25D366]/40 cursor-pointer' : 'opacity-50 cursor-not-allowed grayscale'
+        }`}
+        whileHover={whatsappNumber ? { scale: 1.1 } : {}}
+        whileTap={whatsappNumber ? { scale: 0.95 } : {}}
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
-        aria-label="Chat on WhatsApp"
+        aria-label="Chat with us on WhatsApp"
+        title="Chat with us on WhatsApp"
       >
         <i className="bi bi-whatsapp text-2xl" />
         {/* Pulse ring */}
