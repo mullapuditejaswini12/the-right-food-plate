@@ -99,7 +99,7 @@ export async function requireAdmin() {
     const { DatabaseService } = await import('@/lib/services/DatabaseService');
     const admin = await DatabaseService.admins.findByUsername(payload.user);
     
-    if (!admin || !admin.is_active || admin.session_version !== payload.sessionVersion) {
+    if (!admin || !admin.is_active || admin.session_version > (payload.sessionVersion || 0)) {
       cookieStore.delete("admin_session");
       redirect("/admin/login");
     }

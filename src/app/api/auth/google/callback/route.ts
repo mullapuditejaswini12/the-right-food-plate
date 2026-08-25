@@ -59,6 +59,10 @@ export async function GET(request: Request) {
     const tokens = await GoogleOAuthService.getTokens(code);
     const profile = await GoogleOAuthService.getUserProfile(tokens.access_token);
 
+    if (!profile.email || profile.verified_email !== true) {
+      return NextResponse.redirect(new URL(`${redirectPath}?auth_error=unverified_email`, config.app.url));
+    }
+
     // Sync Identity
     const { token, maxAge } = await AuthService.handleGoogleIdentity(profile);
 
