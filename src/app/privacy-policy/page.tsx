@@ -66,6 +66,7 @@ export default function PrivacyPolicy() {
           {config.business.address}
         </p>
         <p className="text-sm mt-2">
+          Email: <a href={`mailto:${config.business.businessEmail}`} className="text-primary hover:underline">{config.business.businessEmail}</a><br />
           Phone: <a href={`tel:${config.business.businessPhone.replace(/[^\d+]/g, '')}`} className="text-primary hover:underline">{config.business.businessPhone}</a><br />
           Website: <a href="https://therightfoodplate.in" className="text-primary hover:underline">https://therightfoodplate.in</a>
         </p>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { config } from "@/lib/config";
 
 const ENQUIRY_CATEGORIES = [
   "Weight Management",
@@ -144,10 +145,10 @@ export async function POST(request: NextRequest) {
     const submittedAt = new Date().toISOString();
 
     // Check email delivery configuration
-    const resendApiKey = process.env.RESEND_API_KEY;
-    const recipientEmail = process.env.CONTACT_EMAIL;
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const recipientEmail = process.env.CONTACT_EMAIL?.trim() || config.business.businessEmail;
 
-    if (!resendApiKey || !recipientEmail) {
+    if (!resendApiKey || resendApiKey === "re_your_actual_key" || !recipientEmail) {
       // Email delivery is not configured — return a clear service-unavailable response
       // Do NOT log enquiry content or PII
       console.warn("[Enquiry] Email delivery is not configured. RESEND_API_KEY or CONTACT_EMAIL is missing.");
@@ -180,9 +181,9 @@ export async function POST(request: NextRequest) {
       </div>
     `;
 
-    // Use verified domain sender if configured, fallback to Resend onboarding sender
-    const senderEmail = process.env.RESEND_SENDER_EMAIL || "onboarding@resend.dev";
-    const senderName = process.env.RESEND_SENDER_NAME || "The Right Food Plate";
+    // Verified domain sender email and name
+    const senderEmail = process.env.RESEND_SENDER_EMAIL?.trim() || "enquiries@therightfoodplate.in";
+    const senderName = process.env.RESEND_SENDER_NAME?.trim() || "The Right Food Plate";
 
     const resendRes = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -203,7 +204,24 @@ export async function POST(request: NextRequest) {
       // Log only the HTTP status, not the response body which could contain PII
       console.error(`[Enquiry] Resend API returned status ${resendRes.status}`);
       return NextResponse.json(
-        { success: false, error: "Failed to deliver enquiry. Please try again or contact us via WhatsApp." },
+        {
+          success: false,
+          error: "Failed to deliver enquiry. Please try again or contact us via WhatsApp.",
+          whatsappFallback: true,
+        },
+        { status: 500 }
+      );
+    }
+
+    const resendData = (await resendRes.json().catch(() => null)) as { id?: string } | null;
+    if (!resendData?.id) {
+      console.error("[Enquiry] Resend API did not return a message confirmation ID");
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to confirm email delivery. Please try again or contact us via WhatsApp.",
+          whatsappFallback: true,
+        },
         { status: 500 }
       );
     }

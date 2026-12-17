@@ -200,18 +200,20 @@ export default function EnquiryModal() {
       if (res.ok && data.success) {
         setStatus("success");
         setFormData({ fullName: "", phone: "", email: "", category: "", message: "", _website: "" });
-      } else if (res.status === 503 && data.whatsappFallback) {
-        // Email is not configured — show WhatsApp fallback
+      } else if (res.status === 503 || data.whatsappFallback) {
+        // Email is not configured or delivery failed — show WhatsApp fallback
         setStatus("error");
         setShowWhatsAppFallback(true);
-        setErrorMessage(data.error || "Email delivery is not available yet. Please use WhatsApp.");
+        setErrorMessage(data.error || "Email delivery is currently unavailable. Please contact us via WhatsApp.");
       } else {
         setStatus("error");
+        setShowWhatsAppFallback(true);
         setErrorMessage(data.error || "Failed to send enquiry. Please try again or contact us via WhatsApp.");
       }
     } catch {
       setStatus("error");
-      setErrorMessage("Network error. Please check your connection and try again.");
+      setShowWhatsAppFallback(true);
+      setErrorMessage("Network error. Please check your connection or contact us via WhatsApp.");
     }
   };
 

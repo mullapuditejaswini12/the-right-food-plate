@@ -39,7 +39,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative min-h-[auto] sm:min-h-screen flex items-center overflow-hidden pt-28 pb-16 sm:py-0"
+      className="relative min-h-[auto] sm:min-h-screen flex items-center overflow-hidden pt-24 pb-16 sm:py-24 lg:py-0"
     >
       {/* Background gradients */}
       <div className="absolute inset-0 gradient-hero" />
@@ -53,9 +53,9 @@ export default function Hero() {
       <div className="absolute bottom-40 left-1/3 w-4 h-4 rounded-full bg-primary/10 animate-float" style={{ animationDelay: "2s" }} />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8 w-full">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center min-h-[auto] sm:min-h-[80vh]">
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-12 items-center min-h-[auto] lg:min-h-[80vh]">
           {/* Left Content */}
-          <div className="space-y-8 pt-20 lg:pt-0">
+          <div className="space-y-7 sm:space-y-8 pt-6 sm:pt-8 lg:pt-0">
             {/* Badge */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -98,7 +98,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
-              className="text-sm sm:text-lg text-text-muted leading-relaxed w-full"
+              className="text-sm sm:text-lg text-text-muted leading-relaxed w-full max-w-xl"
             >
               Helping people manage diabetes, PCOS, thyroid, weight loss,
               pregnancy nutrition, kidney disease, heart health and lifestyle
@@ -110,7 +110,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.55 }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto"
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto pt-2"
             >
               <MagneticButton
                 href="/#contact"
@@ -140,38 +140,6 @@ export default function Hero() {
               >
                 WhatsApp
               </MagneticButton>
-            </motion.div>
-
-            {/* Social Proof */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.7 }}
-              className="flex flex-wrap items-center gap-4 sm:gap-6 pt-4"
-            >
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div
-                      key={i}
-                      className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 border-2 border-white flex items-center justify-center text-[10px] font-bold text-primary"
-                    >
-                      {["A", "S", "P", "R"][i - 1]}
-                    </div>
-                  ))}
-                </div>
-                <div className="text-sm">
-                  <span className="font-semibold text-dark">500+</span>
-                  <span className="text-text-muted ml-1">Happy Clients</span>
-                </div>
-              </div>
-              <div className="h-8 w-px bg-gray-200" />
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <i key={i} className="bi bi-star-fill text-accent text-sm" />
-                ))}
-                <span className="text-sm font-semibold text-dark ml-1">4.9</span>
-              </div>
             </motion.div>
           </div>
 

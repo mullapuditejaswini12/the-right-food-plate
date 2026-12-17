@@ -149,13 +149,13 @@ export default function Footer() {
               </h4>
               <ul className="space-y-4">
                 <li>
-                  <button
-                    onClick={() => setIsOpen(true)}
-                    className="text-white/50 hover:text-primary text-sm transition-colors duration-300 flex items-start gap-3 bg-transparent border-none cursor-pointer"
+                  <a
+                    href={`mailto:${config.business.businessEmail}`}
+                    className="text-white/50 hover:text-primary text-sm transition-colors duration-300 flex items-start gap-3"
                   >
-                    <i className="bi bi-send mt-0.5 text-primary/60" />
-                    Send an Enquiry
-                  </button>
+                    <i className="bi bi-envelope mt-0.5 text-primary/60" />
+                    {config.business.businessEmail}
+                  </a>
                 </li>
                 <li>
                   <a
@@ -174,7 +174,7 @@ export default function Footer() {
                     className="text-white/50 hover:text-[#25D366] text-sm transition-colors duration-300 flex items-start gap-3"
                   >
                     <i className="bi bi-whatsapp mt-0.5 text-[#25D366]/60" />
-                    WhatsApp Business
+                    {config.business.whatsappNumber}
                   </a>
                 </li>
                 <li className="flex items-start gap-3 text-white/50 text-sm mt-6">

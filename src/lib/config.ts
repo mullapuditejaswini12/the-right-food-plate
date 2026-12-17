@@ -5,7 +5,8 @@
  * for the public enquiry-only website.
  */
 
-const primaryPhone = process.env.CONTACT_PHONE || '+91 9030938066';
+const primaryPhone = process.env.NEXT_PUBLIC_CONTACT_PHONE || '+91 9030938066';
+const primaryEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'mullapuditejaswini12@gmail.com';
 
 export const config = {
   env: process.env.NODE_ENV || 'development',
@@ -22,9 +23,9 @@ export const config = {
     dietitianName: 'Dt. M. Tejaswini',
     qualification: 'Clinical Dietitian',
     consultationMode: 'Online Video Consultation',
-    businessEmail: process.env.CONTACT_EMAIL || 'care@therightfoodplate.in',
+    businessEmail: primaryEmail,
     businessPhone: primaryPhone,
-    whatsappNumber: process.env.WHATSAPP_CONTACT_NUMBER || primaryPhone,
+    whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || primaryPhone,
     consultationHours: {
       weekdays: 'Monday – Saturday',
       weekdaysTime: '9:00 AM – 5:00 PM'
