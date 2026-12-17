@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import "@/lib/env-validator";
 import "./globals.css";
-import { BookingProvider } from "@/components/Booking/BookingContext";
-import BookingModal from "@/components/Booking/BookingModal";
+import { EnquiryProvider } from "@/components/Enquiry/EnquiryContext";
+import EnquiryModal from "@/components/Enquiry/EnquiryModal";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dietitiantejaswini.com"),
-  title: "Dietitian M. Tejaswini | Clinical Nutritionist & Dietitian",
+  metadataBase: new URL("https://therightfoodplate.in"),
+  title: "The Right Food Plate | Dt. M. Tejaswini — Clinical Dietitian",
   description:
-    "Expert dietary consultations for Diabetes, PCOS, Pregnancy, and Weight Management by Clinical Nutritionist M. Tejaswini.",
+    "Expert dietary consultations for Diabetes, PCOS, Pregnancy, and Weight Management by Clinical Dietitian Dt. M. Tejaswini. Personalized nutrition plans designed around you.",
   alternates: {
     canonical: "/",
   },
@@ -22,29 +21,30 @@ export const metadata: Metadata = {
     "thyroid diet",
     "weight loss",
     "pregnancy nutrition",
-    "online consultation",
+    "The Right Food Plate",
+    "Dt. M. Tejaswini",
   ],
-  authors: [{ name: "Dietitian M. Tejaswini" }],
-  creator: "Dietitian M. Tejaswini",
+  authors: [{ name: "Dt. M. Tejaswini" }],
+  creator: "Dt. M. Tejaswini",
   openGraph: {
-    title: "Dietitian M. Tejaswini | Clinical Dietitian & Nutrition Consultant",
+    title: "The Right Food Plate | Dt. M. Tejaswini — Clinical Dietitian",
     description:
       "Personalized nutrition plans designed around you. Expert guidance for diabetes, PCOS, thyroid, weight management and more.",
     type: "website",
     locale: "en_IN",
-    siteName: "Dietitian M. Tejaswini",
+    siteName: "The Right Food Plate",
     images: [
       {
         url: "/imgs/tejaswini-hero.jpg",
         width: 1200,
         height: 630,
-        alt: "Dietitian M. Tejaswini - Clinical Dietitian & Nutrition Consultant",
+        alt: "Dt. M. Tejaswini — Clinical Dietitian | The Right Food Plate",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dietitian M. Tejaswini | Clinical Dietitian & Nutrition Consultant",
+    title: "The Right Food Plate | Dt. M. Tejaswini — Clinical Dietitian",
     description:
       "Personalized nutrition plans designed around you. Expert guidance for diabetes, PCOS, thyroid, weight management and more.",
     images: ["/imgs/tejaswini-hero.jpg"],
@@ -67,17 +67,17 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "MedicalBusiness",
-      name: "Dietitian M. Tejaswini",
+      name: "The Right Food Plate",
       description:
-        "Clinical Dietitian & Nutrition Consultant providing personalized nutrition plans and online consultations.",
+        "Clinical Dietitian & Nutrition Consultant providing personalized nutrition plans and consultations.",
       image: "/imgs/tejaswini-hero.jpg",
       priceRange: "$$",
       medicalSpecialty: "Dietetics",
       availableService: [
         {
           "@type": "MedicalTherapy",
-          name: "Online Nutrition Consultation",
-          description: "Personalized nutrition consultation via video call",
+          name: "Nutrition Consultation",
+          description: "Personalized nutrition consultation",
         },
         {
           "@type": "MedicalTherapy",
@@ -88,16 +88,16 @@ const jsonLd = {
     },
     {
       "@type": "Person",
-      name: "Dietitian M. Tejaswini",
-      jobTitle: "Clinical Dietitian & Nutrition Consultant",
+      name: "Dt. M. Tejaswini",
+      jobTitle: "Clinical Dietitian",
       description:
         "Experienced clinical dietitian specializing in evidence-based nutrition therapy",
       image: "/imgs/tejaswini-hero.jpg",
     },
     {
       "@type": "Organization",
-      name: "Dietitian M. Tejaswini",
-      description: "Premium online nutrition consultation brand",
+      name: "The Right Food Plate",
+      description: "Premium nutrition consultation brand",
       logo: "/imgs/tejaswini-hero.jpg",
     },
   ],
@@ -117,10 +117,10 @@ export default function RootLayout({
         />
       </head>
       <body className="font-[var(--font-body)] antialiased">
-        <BookingProvider>
+        <EnquiryProvider>
           {children}
-          <BookingModal />
-        </BookingProvider>
+          <EnquiryModal />
+        </EnquiryProvider>
       </body>
     </html>
   );

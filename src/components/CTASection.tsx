@@ -5,6 +5,11 @@ import MagneticButton from "./MagneticButton";
 import { config } from "@/lib/config";
 
 export default function CTASection() {
+  const rawNumber = config.business.whatsappNumber;
+  const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
+  const prefilledMessage = encodeURIComponent("Hi, I would like to enquire about your nutrition consultation services.");
+  const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
+
   return (
     <section id="contact" className="relative py-32 overflow-hidden">
       {/* Background */}
@@ -41,8 +46,8 @@ export default function CTASection() {
 
         <AnimatedSection delay={0.2}>
           <p className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Take the first step toward a healthier you. Book your personalized
-            nutrition consultation today and start transforming your health.
+            Take the first step toward a healthier you. Send us an enquiry
+            and start your personalized nutrition journey today.
           </p>
         </AnimatedSection>
 
@@ -50,19 +55,20 @@ export default function CTASection() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <MagneticButton
               href="/#contact"
-              openBookingModal={true}
+              openEnquiryModal={true}
               variant="primary"
               size="lg"
-              icon="calendar-check"
+              icon="send"
             >
-              Book Consultation
+              Send an Enquiry
             </MagneticButton>
 
             <MagneticButton
-              href={`https://wa.me/${config.business.whatsappNumber}`}
+              href={whatsappHref}
               variant="whatsapp"
               size="lg"
               icon="whatsapp"
+              disabled={!whatsappNumber}
             >
               WhatsApp Us
             </MagneticButton>

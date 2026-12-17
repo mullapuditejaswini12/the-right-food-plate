@@ -8,39 +8,27 @@ import SectionHeading from "./SectionHeading";
 const steps = [
   {
     step: "01",
-    icon: "bi-calendar-plus",
-    title: "Book Consultation",
-    description: "Start by initiating your online booking process securely.",
+    icon: "bi-send",
+    title: "Send an Enquiry",
+    description: "Reach out through our enquiry form or WhatsApp to share your health goals.",
   },
   {
     step: "02",
     icon: "bi-clipboard2-data",
     title: "Health Assessment",
-    description: "Complete a detailed intake form mapping your health profile.",
+    description: "A detailed discussion to understand your health profile and needs.",
   },
   {
     step: "03",
-    icon: "bi-clock-history",
-    title: "Select Date & Time",
-    description: "Choose a convenient time slot from real-time availability.",
+    icon: "bi-journal-medical",
+    title: "Personalized Diet Plan",
+    description: "Receive your custom nutrition protocol designed specifically for you.",
   },
   {
     step: "04",
-    icon: "bi-camera-video",
-    title: "Secure Google Meet",
-    description: "Attend a comprehensive 1-on-1 virtual consultation.",
-  },
-  {
-    step: "05",
-    icon: "bi-journal-medical",
-    title: "Personalized Diet Plan",
-    description: "Receive your custom nutrition protocol digitally.",
-  },
-  {
-    step: "06",
     icon: "bi-chat-dots",
-    title: "Follow-up Support",
-    description: "Ongoing guidance via WhatsApp for sustained success.",
+    title: "Ongoing Support",
+    description: "Continuous guidance via WhatsApp for sustained health success.",
   },
 ];
 
@@ -59,7 +47,7 @@ export default function HowItWorks() {
         <SectionHeading
           label="How It Works"
           title="Your Journey to Better Health"
-          subtitle="Five simple steps to transform your health through personalized nutrition."
+          subtitle="Four simple steps to transform your health through personalized nutrition."
         />
 
         <div ref={containerRef} className="relative">
@@ -85,7 +73,7 @@ export default function HowItWorks() {
               ))}
             </div>
 
-            <div className="grid grid-cols-6 gap-6">
+            <div className="grid grid-cols-4 gap-6">
               {steps.map((step, i) => (
                 <AnimatedSection key={step.title} delay={i * 0.12}>
                   <div className="text-center group">

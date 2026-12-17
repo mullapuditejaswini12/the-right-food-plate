@@ -2,7 +2,7 @@
 
 import { useRef, useState, ReactNode } from "react";
 import { motion } from "framer-motion";
-import { useBooking } from "./Booking/BookingContext";
+import { useEnquiry } from "./Enquiry/EnquiryContext";
 import { useNavigation } from "@/hooks/useNavigation";
 
 interface MagneticButtonProps {
@@ -13,7 +13,7 @@ interface MagneticButtonProps {
   variant?: "primary" | "secondary" | "outline" | "whatsapp";
   size?: "sm" | "md" | "lg";
   icon?: string;
-  openBookingModal?: boolean;
+  openEnquiryModal?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
   title?: string;
@@ -27,14 +27,14 @@ export default function MagneticButton({
   variant = "primary",
   size = "md",
   icon,
-  openBookingModal = false,
+  openEnquiryModal = false,
   disabled = false,
   ariaLabel,
   title,
 }: MagneticButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const booking = useBooking();
+  const enquiry = useEnquiry();
   const { navigate } = useNavigation();
 
   const handleMouse = (e: React.MouseEvent) => {
@@ -65,8 +65,6 @@ export default function MagneticButton({
     lg: "px-9 py-4.5 text-lg gap-3",
   };
 
-
-
   const commonProps = {
     ref,
     onMouseMove: handleMouse,
@@ -89,9 +87,9 @@ export default function MagneticButton({
       return;
     }
 
-    if (openBookingModal && booking) {
+    if (openEnquiryModal && enquiry) {
       e.preventDefault();
-      booking.setIsOpen(true);
+      enquiry.setIsOpen(true);
     } else if (onClick) {
       onClick();
     } else if (href) {
@@ -110,7 +108,7 @@ export default function MagneticButton({
       animate={{ x: position.x, y: position.y }}
       transition={{ type: "spring", stiffness: 350, damping: 15 }}
     >
-      {href && !openBookingModal ? (
+      {href && !openEnquiryModal ? (
         <a
           href={href}
           target={href.startsWith("http") || href.startsWith("https") ? "_blank" : undefined}

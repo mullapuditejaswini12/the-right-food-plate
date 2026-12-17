@@ -4,7 +4,7 @@ import AnimatedSection from "./AnimatedSection";
 import Link from "next/link";
 import { config } from "@/lib/config";
 import { useNavigation } from "@/hooks/useNavigation";
-import { useBooking } from "@/components/Booking/BookingContext";
+import { useEnquiry } from "@/components/Enquiry/EnquiryContext";
 
 const quickLinks = [
   { label: "Home", href: "/#home" },
@@ -12,10 +12,8 @@ const quickLinks = [
   { label: "Services", href: "/#services" },
   { label: "Conditions", href: "/#conditions" },
   { label: "Packages", href: "/#pricing" },
-  { label: "Success Stories", href: "/#testimonials" },
   { label: "Blog", href: "/#blog" },
-  { label: "Book Consultation", href: "/#book" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Contact Us", href: "/#contact" },
   { label: "FAQ", href: "/#faq" },
 ];
 
@@ -36,7 +34,11 @@ const socialLinks = [
 
 export default function Footer() {
   const { navigate } = useNavigation();
-  const { setIsOpen } = useBooking();
+  const { setIsOpen } = useEnquiry();
+
+  const rawNumber = config.business.whatsappNumber;
+  const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
+  const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}` : '#';
 
   return (
     <footer className="relative bg-dark text-white overflow-hidden">
@@ -99,7 +101,7 @@ export default function Footer() {
                       href={link.href}
                       onClick={(e) => { 
                         e.preventDefault(); 
-                        if (link.label === "Book Consultation") {
+                        if (link.label === "Contact Us") {
                           setIsOpen(true);
                         } else {
                           navigate(link.href); 
@@ -147,17 +149,17 @@ export default function Footer() {
               </h4>
               <ul className="space-y-4">
                 <li>
-                  <a
-                    href={`mailto:${config.business.businessEmail}`}
-                    className="text-white/50 hover:text-primary text-sm transition-colors duration-300 flex items-start gap-3"
+                  <button
+                    onClick={() => setIsOpen(true)}
+                    className="text-white/50 hover:text-primary text-sm transition-colors duration-300 flex items-start gap-3 bg-transparent border-none cursor-pointer"
                   >
-                    <i className="bi bi-envelope mt-0.5 text-primary/60" />
-                    {config.business.businessEmail}
-                  </a>
+                    <i className="bi bi-send mt-0.5 text-primary/60" />
+                    Send an Enquiry
+                  </button>
                 </li>
                 <li>
                   <a
-                    href={`tel:${config.business.businessPhone}`}
+                    href={`tel:${config.business.businessPhone.replace(/[^\d+]/g, '')}`}
                     className="text-white/50 hover:text-primary text-sm transition-colors duration-300 flex items-start gap-3"
                   >
                     <i className="bi bi-telephone mt-0.5 text-primary/60" />
@@ -166,7 +168,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <a
-                    href={`https://wa.me/${config.business.whatsappNumber}`}
+                    href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-white/50 hover:text-[#25D366] text-sm transition-colors duration-300 flex items-start gap-3"
@@ -199,7 +201,7 @@ export default function Footer() {
         <div className="mt-16 pt-8 border-t border-white/5">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="text-white/30 text-sm text-center md:text-left">
-              © {new Date().getFullYear()} {config.business.dietitianName}. All rights reserved.
+              © {new Date().getFullYear()} {config.business.websiteName}. All rights reserved.
             </p>
             <div className="flex items-center gap-6 text-white/40 text-sm flex-wrap justify-center md:justify-end">
               <Link href="/privacy-policy" className="hover:text-white transition-colors">
@@ -207,10 +209,6 @@ export default function Footer() {
               </Link>
               <Link href="/terms-and-policies" className="hover:text-white transition-colors">
                 Terms & Policies
-              </Link>
-              <Link href="/admin/login" className="hover:text-primary transition-colors ml-2 border-l border-white/10 pl-6 flex items-center gap-2">
-                <i className="bi bi-lock-fill text-xs" />
-                Admin Login
               </Link>
             </div>
           </div>

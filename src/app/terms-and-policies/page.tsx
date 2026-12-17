@@ -13,22 +13,22 @@ const policies = [
       <div className="space-y-4 text-text-light leading-relaxed text-sm md:text-base">
         <h3 className="text-lg font-semibold text-dark">1. Data Collection</h3>
         <p>
-          We collect personal information such as your name, email address, phone number, and health-related data when you book a consultation or fill out our intake form. We also collect usage data to improve our website experience.
+          When you submit an enquiry through our website or contact us via WhatsApp, we may collect your name, phone number, email address (optional), and your enquiry message. We also collect basic website usage data through essential cookies to improve your browsing experience.
         </p>
 
         <h3 className="text-lg font-semibold text-dark mt-6">2. How We Use Your Information</h3>
         <p>
-          Your health data is used strictly to provide personalized nutrition and health consulting services. We do not sell, rent, or trade your personal data to any third parties.
+          Your personal information is used solely to respond to your enquiry and to discuss nutrition consultation options with you. We do not sell, rent, or trade your personal data to any third parties.
         </p>
 
         <h3 className="text-lg font-semibold text-dark mt-6">3. Cookie Policy</h3>
         <p>
-          Our website uses cookies to enhance your browsing experience, analyze site traffic, and personalize content. Essential cookies are necessary for the website to function, while analytics cookies help us understand how you use our services. By continuing to use our site, you consent to our use of cookies.
+          Our website uses only essential cookies necessary for the website to function correctly. We do not use advertising, marketing, or third-party tracking cookies.
         </p>
 
         <h3 className="text-lg font-semibold text-dark mt-6">4. Data Security</h3>
         <p>
-          We implement appropriate electronic and managerial security measures to protect your personal and health information. However, no internet transmission is entirely secure, and we cannot guarantee absolute security.
+          We implement appropriate security measures including HTTPS encryption, security headers, and server-side input validation to protect your information. However, no internet transmission is entirely secure, and we cannot guarantee absolute security.
         </p>
       </div>
     ),
@@ -40,12 +40,12 @@ const policies = [
       <div className="space-y-4 text-text-light leading-relaxed text-sm md:text-base">
         <h3 className="text-lg font-semibold text-dark">1. Website Usage</h3>
         <p>
-          By accessing and using this website, you accept and agree to be bound by these Terms of Service. These terms apply to all visitors, users, and others who access our online services.
+          By accessing and using this website, you accept and agree to be bound by these Terms of Service. These terms apply to all visitors who access our website and services.
         </p>
 
-        <h3 className="text-lg font-semibold text-dark mt-6">2. Booking Terms</h3>
+        <h3 className="text-lg font-semibold text-dark mt-6">2. Enquiries & Consultations</h3>
         <p>
-          All online video consultations must be booked in advance. You agree to provide accurate, current, and complete health information during the intake process to ensure the effectiveness and safety of your personalized diet plan.
+          This website provides information about our nutrition services and allows you to submit enquiries. Consultations are arranged after an initial enquiry is received. You agree to provide accurate information when submitting an enquiry.
         </p>
 
         <h3 className="text-lg font-semibold text-dark mt-6">3. User Responsibilities</h3>
@@ -66,33 +66,23 @@ const policies = [
     ),
   },
   {
-    id: "refund",
-    title: "Refund & Cancellation Policy",
+    id: "consultation",
+    title: "Consultation Policy",
     content: (
       <div className="space-y-4 text-text-light leading-relaxed text-sm md:text-base">
-        <h3 className="text-lg font-semibold text-dark">1. Booking Cancellation</h3>
+        <h3 className="text-lg font-semibold text-dark">1. Consultation Fees</h3>
         <p>
-          Due to the time commitment required for personalized online nutrition planning, all consultation fees are generally non-refundable once payment is completed.
+          Consultation fees and package details are displayed on our website for informational purposes. Specific pricing and payment arrangements will be discussed when you enquire about a consultation.
         </p>
 
-        <h3 className="text-lg font-semibold text-dark mt-6">2. Consultation Rescheduling</h3>
+        <h3 className="text-lg font-semibold text-dark mt-6">2. Rescheduling</h3>
         <p>
-          You may request to reschedule your consultation without penalty if you notify us at least 24 hours prior to your scheduled appointment. Rescheduling requests made within 24 hours of the appointment may not be accommodated and could result in forfeiture of the session.
+          If you need to reschedule a confirmed consultation, please notify us at least 24 hours in advance via WhatsApp or phone. Rescheduling requests made within 24 hours of the consultation may not always be accommodated.
         </p>
 
-        <h3 className="text-lg font-semibold text-dark mt-6">3. No-Show Policy</h3>
+        <h3 className="text-lg font-semibold text-dark mt-6">3. How to Enquire</h3>
         <p>
-          If you fail to attend the online video consultation without prior notice (a &quot;No-Show&quot;), the appointment will be marked as completed. No refunds or free rescheduling will be provided.
-        </p>
-
-        <h3 className="text-lg font-semibold text-dark mt-6">4. Technical Failure Handling</h3>
-        <p>
-          If a consultation cannot take place due to technical failures on our end, we will gladly reschedule the appointment at your earliest convenience or offer a full refund.
-        </p>
-
-        <h3 className="text-lg font-semibold text-dark mt-6">5. Refund Eligibility & Processing</h3>
-        <p>
-          Approved refunds (granted only in exceptional circumstances) will be processed back to the original payment method within 5-7 business days.
+          You can reach us by submitting an enquiry through our website form or by messaging us directly on WhatsApp. We aim to respond to all enquiries within 24 hours during business hours.
         </p>
       </div>
     ),

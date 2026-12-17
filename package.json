@@ -1,6 +1,6 @@
 {
   "name": "website",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,18 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@cashfreepayments/cashfree-js": "^1.0.7",
-    "@hookform/resolvers": "^5.4.0",
-    "@supabase/supabase-js": "^2.110.3",
     "bootstrap-icons": "^1.13.1",
     "framer-motion": "^12.42.2",
     "next": "16.2.10",
-    "pdf-lib": "^1.17.1",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "react-hook-form": "^7.81.0",
-    "react-phone-number-input": "^3.4.17",
-    "zod": "^4.4.3"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

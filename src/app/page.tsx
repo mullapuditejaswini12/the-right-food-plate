@@ -8,7 +8,6 @@ import WhyChooseMe from "@/components/WhyChooseMe";
 import Services from "@/components/Services";
 import Conditions from "@/components/Conditions";
 import HowItWorks from "@/components/HowItWorks";
-import SuccessStories from "@/components/SuccessStories";
 import LifestyleGallery from "@/components/LifestyleGallery";
 import Pricing from "@/components/Pricing";
 import PricingComparison from "@/components/PricingComparison";
@@ -34,7 +33,6 @@ export default function Home() {
         <HowItWorks />
         <Pricing />
         <PricingComparison />
-        <SuccessStories />
         <LifestyleGallery />
         <Blog />
         <FAQ />

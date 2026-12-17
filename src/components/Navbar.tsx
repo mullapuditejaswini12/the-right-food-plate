@@ -5,14 +5,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { config } from "@/lib/config";
 import { useNavigation } from "@/hooks/useNavigation";
 import Link from "next/link";
-import { useBooking } from "@/components/Booking/BookingContext";
+import { useEnquiry } from "@/components/Enquiry/EnquiryContext";
 
 const navLinks = [
   { href: "/#home", label: "Home" },
   { href: "/#about", label: "About" },
   { href: "/#services", label: "Services" },
   { href: "/#conditions", label: "Conditions" },
-  { href: "/#testimonials", label: "Success Stories" },
   { href: "/#blog", label: "Blog" },
   { href: "/#contact", label: "Contact" },
 ];
@@ -21,7 +20,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { navigate } = useNavigation();
-  const { setIsOpen } = useBooking();
+  const { setIsOpen } = useEnquiry();
 
   const rawNumber = config.business.whatsappNumber;
   const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
@@ -115,8 +114,8 @@ export default function Navbar() {
                 onClick={(e) => { e.preventDefault(); setIsOpen(true); }}
                 className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white rounded-full gradient-primary shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-300"
               >
-                <i className="bi bi-calendar-check" />
-                Book Consultation
+                <i className="bi bi-send" />
+                Send an Enquiry
               </button>
             </div>
 
@@ -207,8 +206,8 @@ export default function Navbar() {
                     className="flex items-center justify-center gap-2 w-full px-6 py-3 text-white font-semibold rounded-full gradient-primary shadow-lg"
                     onClick={(e) => { e.preventDefault(); setMobileOpen(false); setIsOpen(true); }}
                   >
-                    <i className="bi bi-calendar-check" />
-                    Book Consultation
+                    <i className="bi bi-send" />
+                    Send an Enquiry
                   </button>
                 </div>
               </div>

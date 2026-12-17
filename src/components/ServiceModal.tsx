@@ -170,8 +170,8 @@ export default function ServiceModal({ isOpen, onClose, data }: ServiceModalProp
                 Ready to transform your health?
               </p>
               <div onClick={onClose}>
-                <MagneticButton openBookingModal={true} variant="primary">
-                  Book Consultation Now
+                <MagneticButton openEnquiryModal={true} variant="primary">
+                  Make an Enquiry
                 </MagneticButton>
               </div>
             </div>

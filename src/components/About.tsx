@@ -88,6 +88,10 @@ function AnimatedCounter({
 
 export default function About() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const rawNumber = config.business.whatsappNumber;
+  const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
+  const prefilledMessage = encodeURIComponent("Hi, I would like to enquire about your nutrition consultation services.");
+  const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
   const statsRef = useRef<HTMLDivElement>(null);
   const isStatsInView = useInView(statsRef, { once: true, margin: "-100px" });
 
@@ -319,20 +323,23 @@ export default function About() {
               <div className="flex flex-wrap justify-center gap-5">
                 <MagneticButton
                   href="/#contact"
-                  openBookingModal={true}
+                  openEnquiryModal={true}
                   variant="primary"
                   size="lg"
-                  icon="calendar-check"
+                  icon="send"
                   className="bg-white text-primary hover:bg-gray-50 shadow-white/20"
                 >
-                  Book Consultation
+                  Send an Enquiry
                 </MagneticButton>
                 
                 <MagneticButton
-                  href={`https://wa.me/${config.business.whatsappNumber}`}
+                  href={whatsappHref}
                   variant="whatsapp"
                   size="lg"
                   icon="whatsapp"
+                  disabled={!whatsappNumber}
+                  ariaLabel="Chat with us on WhatsApp"
+                  title="Chat with us on WhatsApp"
                 >
                   WhatsApp Now
                 </MagneticButton>

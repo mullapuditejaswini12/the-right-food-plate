@@ -10,7 +10,7 @@ export default function Hero() {
 
   const rawNumber = config.business.whatsappNumber;
   const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
-  const prefilledMessage = encodeURIComponent("Hi Dr. Tejaswini, I would like to enquire about booking a nutrition consultation.");
+  const prefilledMessage = encodeURIComponent("Hi, I would like to enquire about your nutrition consultation services.");
   const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
 
   const mouseXSpring = useSpring(x, { stiffness: 150, damping: 25 });
@@ -114,13 +114,13 @@ export default function Hero() {
             >
               <MagneticButton
                 href="/#contact"
-                openBookingModal={true}
+                openEnquiryModal={true}
                 variant="primary"
                 size="lg"
-                icon="calendar-check"
+                icon="send"
                 className="w-full sm:w-auto"
               >
-                Book Consultation
+                Send an Enquiry
               </MagneticButton>
 
               <MagneticButton

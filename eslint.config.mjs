@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Non-application directories:
+    "backups/**",
+    "qa/**",
+    "supabase/**",
+    "dev-tools/**",
+    "scripts/**",
   ]),
 ]);
 

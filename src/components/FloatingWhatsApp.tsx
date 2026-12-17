@@ -9,7 +9,7 @@ export default function FloatingWhatsApp() {
 
   const rawNumber = config.business.whatsappNumber;
   const whatsappNumber = rawNumber ? rawNumber.replace(/\D/g, '') : '';
-  const prefilledMessage = encodeURIComponent("Hi Dr. Tejaswini, I would like to enquire about booking a nutrition consultation.");
+  const prefilledMessage = encodeURIComponent("Hi, I would like to enquire about your nutrition consultation services.");
   const href = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${prefilledMessage}` : '#';
 
   const handleClick = (e: React.MouseEvent) => {

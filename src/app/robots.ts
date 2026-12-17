@@ -5,6 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
+      disallow: ["/admin", "/staff", "/patient-intake", "/pay", "/api/"],
     },
     sitemap: "https://therightfoodplate.in/sitemap.xml",
   };
